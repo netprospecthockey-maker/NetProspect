@@ -1,4 +1,5 @@
 .cache-draft2026-d1/
+.cache-ep-2027-current/
 .env
 node_modules/
 firebase-debug.log*

@@ -2,5 +2,7 @@ const CANONICAL_RANKINGS=[{"rank":1,"name":"Landon Dupont","skating":92,"shootin
 if(typeof SEED_PLAYERS!=="undefined"){
   const byName=new Map(SEED_PLAYERS.map(player=>[player.name,player]));
   const ordered=CANONICAL_RANKINGS.map(row=>{const player=byName.get(row.name);if(!player)throw new Error("Missing canonical player: "+row.name);Object.assign(player,{skating:row.skating,shooting:row.shooting,iq:row.iq,ozone:row.ozone,dzone:row.dzone,phys:row.phys,previousOverall:row.overall,_localEdit:true});return player;});
-  SEED_PLAYERS.splice(0,SEED_PLAYERS.length,...ordered);
+  const rankedNames=new Set(CANONICAL_RANKINGS.map(row=>row.name));
+  const additions=SEED_PLAYERS.filter(player=>!rankedNames.has(player.name));
+  SEED_PLAYERS.splice(0,SEED_PLAYERS.length,...ordered,...additions);
 }

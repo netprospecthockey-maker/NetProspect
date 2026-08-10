@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT || 8787);
 const overrideJsonPath = path.join(process.cwd(), 'localPlayerOverrides.json');
 const overrideScriptPath = path.join(process.cwd(), 'localPlayerOverrides.js');
 const pendingOverridePath = path.join(os.tmpdir(), 'netprospect-player-overrides.pending.json');
-const persistedPlayerFields = ['team','statsTeam','league','pos','shot','height','weight','country','headshot','role','games','goals','assists','points','ppg','gaa','svPct','wins','losses','shutouts','skating','shooting','iq','ozone','dzone','phys','previousOverall'];
+const persistedPlayerFields = ['team','draftTeam','draftLeague','statsTeam','league','pos','shot','height','weight','country','headshot','role','games','goals','assists','points','ppg','gaa','svPct','wins','losses','shutouts','skating','shooting','iq','ozone','dzone','phys','previousOverall','d1Ratings','draftYearRatings','draftPreviousOverall'];
 
 app.use(express.json({limit:'2mb'}));
 
@@ -36,6 +36,15 @@ app.post('/api/player-overrides', async (request, response) => {
   });
   ['skating','shooting','iq','ozone','dzone','phys'].forEach(field => {
     clean[field] = Math.max(0, Math.min(100, Math.round(Number(clean[field]) || 0)));
+  });
+  ['d1Ratings','draftYearRatings'].forEach(group => {
+    if (!clean[group] || typeof clean[group] !== 'object') return;
+    const ratings = {};
+    ['skating','shooting','iq','ozone','dzone','phys'].forEach(field => {
+      ratings[field] = Math.max(0, Math.min(100, Math.round((Number(clean[group][field]) || 0) * 10) / 10));
+    });
+    ratings.role = Array.isArray(clean[group].role) ? clean[group].role.map(value => String(value).trim()).filter(Boolean).slice(0,3) : [];
+    clean[group] = ratings;
   });
   try {
     let overrides = {};

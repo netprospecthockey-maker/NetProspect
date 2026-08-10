@@ -67,6 +67,13 @@ const isD=pos=>positionTokens(pos).includes('D');
 const isGoalie=p=>positionTokens(p?.pos).includes('G');
 function overall(p){ const w=isGoalie(p)?WEIGHTS.G:isD(p.pos)?WEIGHTS.D:WEIGHTS.F; let s=0;
   for(const [k] of ATTRS) s+=(w[k]||0)*(Number(p[k])||0); return Math.round(s*10)/10; }
+const normalizeRatingSnapshot=(ratings,fallback={})=>({...Object.fromEntries(ATTRS.map(([key])=>[key,Number(ratings?.[key]??fallback[key])||0])),role:cleanRole(ratings?.role??fallback.role)});
+const ratingSnapshot=p=>normalizeRatingSnapshot(p);
+function playerForSeason(p,season='d1'){
+  const ratings=season==='draft'?(p.draftYearRatings||p.d1Ratings||ratingSnapshot(p)):(p.d1Ratings||ratingSnapshot(p));
+  return {...p,...ratings,role:cleanRole(ratings.role??p.role)};
+}
+const overallForSeason=(p,season='d1')=>overall(playerForSeason(p,season));
 const tierOf=o=>TIERS.find(t=>o>=t.min)||TIERS[TIERS.length-1];
 const flagFor=c=>String(c||'').split(/\s*\/\s*|\s*,\s*/).map(x=>FLAGS[x.trim().toLowerCase()]||'').filter(Boolean).join(' ');
 const hasStat=v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v));
@@ -420,9 +427,11 @@ const VERIFIED_STAT_LINES={
 };
 
 const KEY='draftscout_v2'; let _mem=null;
-const SEED_VERSION=16;
+const SEED_VERSION=20;
 const CANONICAL_RANKINGS_VERSION=4;
 const RECOVERED_U18_RATINGS_VERSION=1;
+const SEASON_RATINGS_VERSION=1;
+const DRAFT_TEAM_DATA_VERSION=1;
 const POINT_STATS_VERSION=18;
 const BIO_DATA_VERSION=7;
 const STAT_LINES_VERSION=18;
@@ -540,12 +549,17 @@ const SOURCE_RATINGS_BY_PLAYER=Object.fromEntries(SEED_PLAYERS.map(player=>{
   const goalie=GOALIE_GRADES[name],defaults=DEFAULT_GRADE_OVERRIDES[name],stillDefault=ATTRS.every(([key])=>Number(player[key])===75);
   return [name,{...ratings,...(goalie||(stillDefault&&defaults)||{})}];
 }));
+const verifiedDraftTeamDataFor=p=>{
+  const current=typeof EP_2027_CURRENT==='object'&&EP_2027_CURRENT[p.name];
+  return current?.profileSeason==='26/27'&&current.draftTeam?{draftTeam:current.draftTeam,draftLeague:current.draftLeague||''}:{};
+};
 const seedState=()=>({players:SEED_PLAYERS.map(original=>{
   const p={...original,name:PLAYER_NAME_CORRECTIONS[original.name]||original.name},bio=EP_BIOS[p.name]||{},stats=POINT_STATS[p.name]||{},
     stillDefault=ATTRS.every(([key])=>Number(p[key])===75),grades=GOALIE_GRADES[p.name]||(stillDefault?DEFAULT_GRADE_OVERRIDES[p.name]:null)||{},
-    {team:rawStatsTeam,...production}=stats,statsTeam=cleanTeamName(rawStatsTeam)||p.team||'';
-  return{id:uid(),...p,...grades,...bio,...production,team:p.team||statsTeam,statsTeam,statLines:(typeof POINT_STAT_LINES==='object'&&POINT_STAT_LINES[p.name])||VERIFIED_STAT_LINES[p.name]||p.statLines,headshot:p.headshot||bio.photo||'',country:COUNTRY_BY_PLAYER[p.name]||p.country,role:cleanRole(p.role)};
-}),draft:{rounds:1,teams:[],picks:{}},seedVersion:SEED_VERSION,canonicalRankingsVersion:CANONICAL_RANKINGS_VERSION,recoveredU18RatingsVersion:RECOVERED_U18_RATINGS_VERSION,countryDataVersion:COUNTRY_DATA_VERSION,pointStatsVersion:POINT_STATS_VERSION,bioDataVersion:BIO_DATA_VERSION,statLinesVersion:STAT_LINES_VERSION,goalieGradesVersion:GOALIE_GRADES_VERSION,defaultGradeVersion:DEFAULT_GRADE_VERSION});
+    {team:rawStatsTeam,...production}=stats,statsTeam=cleanTeamName(rawStatsTeam)||p.statsTeam||p.team||'';
+  const seeded={id:uid(),...p,...grades,...bio,...production,...verifiedDraftTeamDataFor(p),team:p.team||statsTeam,statsTeam,statLines:(typeof POINT_STAT_LINES==='object'&&POINT_STAT_LINES[p.name])||VERIFIED_STAT_LINES[p.name]||p.statLines,headshot:p.headshot||bio.photo||'',country:COUNTRY_BY_PLAYER[p.name]||p.country,role:cleanRole(p.role)};
+  seeded.d1Ratings=normalizeRatingSnapshot(p.d1Ratings,seeded);seeded.draftYearRatings=normalizeRatingSnapshot(p.draftYearRatings,seeded.d1Ratings);return seeded;
+}),draft:{rounds:1,teams:[],picks:{}},seedVersion:SEED_VERSION,canonicalRankingsVersion:CANONICAL_RANKINGS_VERSION,recoveredU18RatingsVersion:RECOVERED_U18_RATINGS_VERSION,seasonRatingsVersion:SEASON_RATINGS_VERSION,draftTeamDataVersion:DRAFT_TEAM_DATA_VERSION,countryDataVersion:COUNTRY_DATA_VERSION,pointStatsVersion:POINT_STATS_VERSION,bioDataVersion:BIO_DATA_VERSION,statLinesVersion:STAT_LINES_VERSION,goalieGradesVersion:GOALIE_GRADES_VERSION,defaultGradeVersion:DEFAULT_GRADE_VERSION});
 function load(){ const raw=rawGet(); let migrated=false;
   if(raw){ try{state=JSON.parse(raw);}catch(e){state=seedState();} } else state=seedState();
   if(state.seedVersion!==SEED_VERSION){
@@ -561,10 +575,10 @@ function load(){ const raw=rawGet(); let migrated=false;
     SEED_PLAYERS.forEach(sp=>{
       const key=(sp.name||'').trim().toLowerCase(),existing=have.get(key);
       if(!existing){const added={id:uid(),...sp};state.players.push(added);have.set(key,added);return;}
-      const isEp2027Import=(sp.league==='U18 Nationell'||['Nathaniel Chizik','Ben Geiger','Braden Horton','Freddie Schneider'].includes(sp.name))&&/^https:\/\/www\.eliteprospects\.com\/player\//.test(sp.source||'');
+      const isEp2027Import=(sp.hlinka2026||sp.league==='U18 Nationell'||['Nathaniel Chizik','Ben Geiger','Braden Horton','Freddie Schneider'].includes(sp.name))&&/^https:\/\/www\.eliteprospects\.com\/player\//.test(sp.source||'');
       if(isEp2027Import){
         // Ratings are deliberately excluded: locally edited scouting grades are authoritative.
-        ['team','statsTeam','league','pos','country','shot','height','weight','dob','birthplace','games','goals','assists','points','ppg','source','statLines'].forEach(field=>{existing[field]=sp[field];});
+        ['team','draftTeam','draftLeague','statsTeam','league','pos','country','shot','height','weight','dob','birthplace','games','goals','assists','points','ppg','source','statLines'].forEach(field=>{existing[field]=sp[field];});
         if(sp.headshot)existing.headshot=sp.headshot;
       }
     });
@@ -574,6 +588,10 @@ function load(){ const raw=rawGet(); let migrated=false;
   if(state.recoveredU18RatingsVersion!==RECOVERED_U18_RATINGS_VERSION){
     state.players.forEach(player=>{const recovered=RECOVERED_U18_RATINGS[player.name];if(recovered){Object.assign(player,recovered);player._localEdit=true;player.previousOverall=overall(player);}});
     state.recoveredU18RatingsVersion=RECOVERED_U18_RATINGS_VERSION;migrated=true;
+  }
+  if(state.draftTeamDataVersion!==DRAFT_TEAM_DATA_VERSION){
+    state.players.forEach(player=>Object.assign(player,verifiedDraftTeamDataFor(player)));
+    state.draftTeamDataVersion=DRAFT_TEAM_DATA_VERSION;migrated=true;
   }
   state.players.forEach(player=>{
     const name=PLAYER_NAME_CORRECTIONS[player.name]||player.name,sourceRatings=SOURCE_RATINGS_BY_PLAYER[name];
@@ -613,6 +631,13 @@ function load(){ const raw=rawGet(); let migrated=false;
     state.canonicalRankingsVersion=CANONICAL_RANKINGS_VERSION;
     migrated=true;
   }
+  if(state.seasonRatingsVersion!==SEASON_RATINGS_VERSION||state.players.some(player=>!player.d1Ratings||!player.draftYearRatings)){
+    state.players.forEach(player=>{
+      if(!player.d1Ratings)player.d1Ratings=ratingSnapshot(player);
+      if(!player.draftYearRatings)player.draftYearRatings={...player.d1Ratings,role:cleanRole(player.d1Ratings.role)};
+    });
+    state.seasonRatingsVersion=SEASON_RATINGS_VERSION;migrated=true;
+  }
   if(!state.draft)state.draft={rounds:1,teams:[],picks:{}}; if(!state.draft.picks)state.draft.picks={}; if(!Array.isArray(state.draft.teams)){state.draft.teams=[];migrated=true;}
   if(migrated) save(); }
 const save=()=>rawSet(JSON.stringify(state));
@@ -638,13 +663,13 @@ let pTableFilters={player:'',...Object.fromEntries(P_VALUES.map(k=>[k,''])),...O
 const prospectSeasonLabel=()=>prospectSeasonView==='draft'?'Draft year':'D-1 year';
 const PROSPECT_DRAFT_TEAM_OVERRIDES={
   'Carter Meyer':'Québec Remparts',
-  'Sammy Nelson':'',
+  'Sammy Nelson':'Univ. of Notre Dame',
   'Jamie Glance':'Saint John Sea Dogs',
-  'Nolan Fitzhenry':'',
+  'Nolan Fitzhenry':'USNTDP Juniors',
   'Diego Gutierrez':'USNTDP Juniors',
-  'Rocco Pelosi':'',
+  'Rocco Pelosi':'USNTDP Juniors',
   'Noah Davidson':'Medicine Hat Tigers',
-  'Timothy Kazda':'',
+  'Timothy Kazda':'Guelph Storm',
   'James Scantlebury':'Québec Remparts',
   'Ryerson Edgar':'Niagara IceDogs',
   'Eli McKamey':'Victoria Royals'
@@ -652,12 +677,13 @@ const PROSPECT_DRAFT_TEAM_OVERRIDES={
 const FUTURE_COLLEGE_TEAMS=new Set(['Boston College','Boston University','Michigan Wolverines','Univ. of Michigan','Univ. of North Dakota','Univ. of Notre Dame']);
 function futureCollegeTeamFor(p){return FUTURE_COLLEGE_TEAMS.has(p.team)?p.team:'';}
 function prospectDraftTeamFor(p){
+  if(p.draftTeam)return p.draftTeam;
   if(Object.prototype.hasOwnProperty.call(PROSPECT_DRAFT_TEAM_OVERRIDES,p.name))return PROSPECT_DRAFT_TEAM_OVERRIDES[p.name];
   if(futureCollegeTeamFor(p)&&p.name!=='Landon Dupont')return p.statsTeam||'';
   return p.team||p.statsTeam||'';
 }
 function prospectTeamFor(p){return prospectSeasonView==='draft'?prospectDraftTeamFor(p):(p.statsTeam||p.team||'');}
-function prospectLeagueFor(p){const team=prospectTeamFor(p);return prospectSeasonView==='draft'?(leagueForTeam(team,p.country)||''):(p.league||leagueForTeam(team,p.country)||'');}
+function prospectLeagueFor(p){const team=prospectTeamFor(p);return prospectSeasonView==='draft'?(p.draftLeague||leagueForTeam(team,p.country)||''):(p.league||leagueForTeam(team,p.country)||'');}
 function prospectStatFor(p,key){return prospectSeasonView==='draft'&&PROSPECT_PRODUCTION_KEYS.includes(key)?'':p[key];}
 function syncProspectSeasonToggles(){
   $$('#prospectSeasonToggle [data-prospect-season], #leaderSeasonToggle [data-prospect-season]').forEach(btn=>btn.classList.toggle('on',btn.dataset.prospectSeason===prospectSeasonView));
@@ -696,7 +722,7 @@ document.addEventListener('click',e=>{if(!$('#pColumnMenu').hidden&&!e.target.cl
 function renderPlayers(){
   renderPlayerTableFrame();
   syncProspectSeasonToggles();
-  let list=state.players.map(p=>({...p,_o:overall(p)})).filter(p=>pPlayerType==='goalie'?isGoalie(p):!isGoalie(p));const q=pTableFilters.player.trim().toLowerCase();
+  let list=state.players.map(p=>({...playerForSeason(p,prospectSeasonView),_o:overallForSeason(p,prospectSeasonView)})).filter(p=>pPlayerType==='goalie'?isGoalie(p):!isGoalie(p));const q=pTableFilters.player.trim().toLowerCase();
   list=list.filter(p=>(!q||p.name.toLowerCase().includes(q))&&P_VALUES.every(k=>{if(!pTableFilters[k])return true;if(k==='country')return String(p.country||'').split(/\s*\/\s*/).includes(pTableFilters[k]);if(k==='pos')return positionTokens(p.pos).includes(pTableFilters[k]);return String(pColumnValue(p,k))===pTableFilters[k];})&&P_NUMERIC.every(k=>{const f=pTableFilters[k],v=pColumnValue(p,k),missing=PROSPECT_PRODUCTION_KEYS.includes(k)&&!hasStat(v);if((f.min!==''||f.max!=='')&&missing)return false;return(f.min===''||Number(v)>=+f.min)&&(f.max===''||Number(v)<=+f.max);}));
   if(pTableSort)list.sort((a,b)=>{const av=pColumnValue(a,pTableSort.key),bv=pColumnValue(b,pTableSort.key),am=av===''||av==null,bm=bv===''||bv==null;if(am!==bm)return am?1:-1;const cmp=P_NUMERIC.includes(pTableSort.key)?Number(av)-Number(bv):String(av).localeCompare(String(bv));return pTableSort.dir==='asc'?cmp:-cmp;});
   updatePlayerHeaders();$('#pCount').textContent=`${list.length} ${list.length===1?'player':'players'}`;
@@ -722,15 +748,16 @@ $('#playerTypeToggle').onclick=e=>{const btn=e.target.closest('[data-type]');if(
 $$('#prospectSeasonToggle, #leaderSeasonToggle').forEach(toggle=>toggle.addEventListener('click',e=>{const btn=e.target.closest('[data-prospect-season]');if(btn)setProspectSeasonView(btn.dataset.prospectSeason);}));
 
 function renderStock(){
-  const baseline=typeof STOCK_WATCH_BASELINE==='object'?STOCK_WATCH_BASELINE:{};
-  const published=typeof STOCK_WATCH_PUBLISHED!=='undefined'&&STOCK_WATCH_PUBLISHED===true;
-  const movers=published?state.players.filter(p=>Number.isFinite(Number(baseline[p.name]))).map(p=>({...p,_o:overall(p),_prev:Number(baseline[p.name])})).map(p=>({...p,_delta:Math.round((p._o-p._prev)*10)/10})):[];
-  const row=p=>`<button class="stock-row" data-id="${p.id}">${thumb(p,'stock-thumb')}<span class="stock-player"><strong>${esc(p.name)} ${flagFor(p.country)?`<span class="inline-flags">${flagFor(p.country)}</span>`:''}</strong><small>${esc(p.pos||'—')} · ${esc(p.team||'')}</small></span><span class="stock-scores"><b>${p._o.toFixed(1)}</b><small>was ${p._prev.toFixed(1)}</small></span><span class="stock-delta ${p._delta>0?'up':'down'}">${p._delta>0?'+':''}${p._delta.toFixed(1)}</span></button>`;
+  const movers=state.players.map(player=>{
+    const draftPlayer=playerForSeason(player,'draft'),draftOverall=overall(draftPlayer),d1Overall=overallForSeason(player,'d1');
+    return {...draftPlayer,_o:draftOverall,_prev:d1Overall,_delta:Math.round((draftOverall-d1Overall)*10)/10};
+  });
+  const row=p=>`<button class="stock-row" data-id="${p.id}">${thumb(p,'stock-thumb')}<span class="stock-player"><strong>${esc(p.name)} ${flagFor(p.country)?`<span class="inline-flags">${flagFor(p.country)}</span>`:''}</strong><small>${esc(p.pos||'—')} · ${esc(prospectDraftTeamFor(p)||'')}</small></span><span class="stock-scores"><b>${p._o.toFixed(1)}</b><small>D-1 ${p._prev.toFixed(1)}</small></span><span class="stock-delta ${p._delta>0?'up':'down'}">${p._delta>0?'+':''}${p._delta.toFixed(1)}</span></button>`;
   const risers=movers.filter(p=>p._delta>0).sort((a,b)=>b._delta-a._delta).slice(0,10),fallers=movers.filter(p=>p._delta<0).sort((a,b)=>a._delta-b._delta).slice(0,10);
   const empty='<div class="stock-empty">TBD</div>';
   $('#risers').innerHTML=risers.map(row).join('')||empty;
   $('#fallers').innerHTML=fallers.map(row).join('')||empty;
-  $$('#view-stock [data-id]').forEach(b=>b.onclick=()=>openView(b.dataset.id));
+  $$('#view-stock [data-id]').forEach(b=>b.onclick=()=>openView(b.dataset.id,'draft'));
 }
 
 function renderHome(){
@@ -1180,13 +1207,13 @@ function renderLeaderMenu(key,anchor){
 $$('.leader-table .th-filter').forEach(btn=>btn.onclick=e=>{e.stopPropagation();if(lOpenColumn===btn.dataset.lcol){closeLeaderMenu();return;}renderLeaderMenu(btn.dataset.lcol,btn);});
 document.addEventListener('click',e=>{if(!$('#lColumnMenu').hidden&&!e.target.closest('#lColumnMenu'))closeLeaderMenu();});
 function renderBoard(){
-  let list=state.players.map(p=>({...p,_o:overall(p)}));
+  let list=state.players.map(p=>({...playerForSeason(p,prospectSeasonView),_o:overallForSeason(p,prospectSeasonView)}));
   const q=lFilters.player.trim().toLowerCase();
   syncProspectSeasonToggles();
   list=list.filter(p=>(!q||(p.name+' '+prospectLeagueFor(p)+' '+prospectTeamFor(p)+' '+p.country).toLowerCase().includes(q))&&L_VALUES.every(k=>!lFilters[k]||(k==='pos'?positionTokens(p.pos).includes(lFilters[k]):String(lColumnValue(p,k))===lFilters[k]))&&L_NUMERIC.every(k=>{const f=lFilters[k],v=Number(lColumnValue(p,k));return(f.min===''||v>=+f.min)&&(f.max===''||v<=+f.max);}));
   list.sort((a,b)=>{const av=lColumnValue(a,lSort.key),bv=lColumnValue(b,lSort.key),cmp=typeof av==='number'||L_NUMERIC.includes(lSort.key)?Number(av)-Number(bv):String(av).localeCompare(String(bv));return lSort.dir==='asc'?cmp:-cmp;});
   updateLeaderHeaders();
-  const showRatings=prospectSeasonView!=='draft';
+  const showRatings=true;
   $('#lBody').innerHTML=list.map((p,i)=>{ const t=tierOf(p._o),seasonTeam=prospectTeamFor(p),seasonLeague=prospectLeagueFor(p),rating=v=>showRatings?v:'';
     return `<tr data-id="${p.id}">
       <td class="rank tnum">${i+1}</td>
@@ -1207,16 +1234,16 @@ function renderBoard(){
 function ceImgMarkup(p){ return p.headshot
   ? `<img id="ceImg" src="${esc(p.headshot)}" alt="" data-fallback-initials="${esc(initials(p.name))}">`
   : `<div id="ceImg" class="ph">${esc(initials(p.name))}</div>`; }
-function editAttr(p,k){ const v=Number(p[k])||0;
+function editAttr(p,k,locked=false){ const v=Number(p[k])||0;
   return `<div class="sattr" data-k="${k}"><div class="srow"><span class="slb">${(isGoalie(p)?GOALIE_ATTR_LABELS[k]:LBL[k]).toUpperCase()}</span>
-    <input class="svl ce-rate" data-k="${k}" type="number" min="0" max="100" value="${v}"></div>
+    <input class="svl ce-rate" data-k="${k}" type="number" min="0" max="100" value="${v}" ${locked?'disabled aria-label="D-1 rating locked"':''}></div>
     <div class="strack"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div></div>`; }
 function productionEditorHTML(p){
   if(isGoalie(p))return `<div class="season-production production-editor"><div class="production-title">EDIT GOALTENDING</div><div class="production-grid goalie-production-grid">
     <label><small>GP</small><input id="ceGames" type="number" min="0" step="1" value="${esc(showStat(p.games))}"></label><label><small>GAA</small><input id="ceGaa" type="number" min="0" step="0.01" value="${esc(showStat(p.gaa,2))}"></label><label><small>SV%</small><input id="ceSvPct" type="number" min="0" max="1" step="0.001" value="${esc(showStat(p.svPct,3))}"></label><label><small>W</small><input id="ceWins" type="number" min="0" step="1" value="${esc(showStat(p.wins))}"></label><label><small>L</small><input id="ceLosses" type="number" min="0" step="1" value="${esc(showStat(p.losses))}"></label><label><small>SO</small><input id="ceShutouts" type="number" min="0" step="1" value="${esc(showStat(p.shutouts))}"></label></div></div>`;
   return `<div class="season-production production-editor"><div class="production-title">EDIT SEASON PRODUCTION</div><div class="production-grid"><label><small>GP</small><input id="ceGames" type="number" min="0" step="1" value="${esc(showStat(p.games))}"></label><label><small>G</small><input id="ceGoals" type="number" min="0" step="1" value="${esc(showStat(p.goals))}"></label><label><small>A</small><input id="ceAssists" type="number" min="0" step="1" value="${esc(showStat(p.assists))}"></label><label><small>PTS</small><input id="cePoints" type="number" min="0" step="1" value="${esc(showStat(p.points))}"></label><label><small>P/GP</small><input id="cePpg" type="number" min="0" step="0.01" value="${esc(showStat(p.ppg,2))}"></label></div></div>`;
 }
-function cardEditorHTML(p){
+function cardEditorHTML(p,ratingsLocked=false){
   const o=overall(p),t=tierOf(o);
   const urlVal=(p.headshot&&p.headshot.startsWith('data:'))?'':(p.headshot||'');
   return `<div class="scard">
@@ -1244,8 +1271,8 @@ function cardEditorHTML(p){
       </div>
       <div class="scard-right">
         <div class="attrwrap">
-          <div class="attrcol">${ATTR_L.map(k=>editAttr(p,k)).join('')}</div>
-          <div class="attrcol">${ATTR_R.map(k=>editAttr(p,k)).join('')}</div>
+          <div class="attrcol">${ATTR_L.map(k=>editAttr(p,k,ratingsLocked)).join('')}</div>
+          <div class="attrcol">${ATTR_R.map(k=>editAttr(p,k,ratingsLocked)).join('')}</div>
         </div>
         ${productionEditorHTML(p)}
         <div class="srole"><div class="srt">NHL ROLE</div>
@@ -1259,7 +1286,7 @@ function viewAttr(p,k){ const v=Number(p[k])||0;
   return `<div class="vattr"><div class="vrow"><span class="vlb">${(isGoalie(p)?GOALIE_ATTR_LABELS[k]:LBL[k]).toUpperCase()}</span><span class="vnum">${v}</span></div>
     <div class="vbar"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div></div>`; }
 function seasonStatsHTML(p){
-  const lines=seasonLines(p),goalie=isGoalie(p),source=p.source?`<a href="${esc(p.source)}" target="_blank" rel="noopener">Elite Prospects ↗</a>`:'';
+  const lines=seasonLines(p),goalie=isGoalie(p),sourceLabel=/eliteprospects\.com/i.test(p.source||'')?'Elite Prospects':/hlinkagretzkycup\.ca/i.test(p.source||'')?'Hlinka roster':'Source',source=p.source?`<a href="${esc(p.source)}" target="_blank" rel="noopener">${sourceLabel} ↗</a>`:'';
   const heads=goalie?'<th>Season</th><th>Split</th><th>Team</th><th>League</th><th>GP</th><th>GAA</th><th>SV%</th><th>W</th><th>L</th><th>SO</th>':'<th>Season</th><th>Split</th><th>Team</th><th>League</th><th>GP</th><th>G</th><th>A</th><th>PTS</th><th>P/GP</th>';
   const seasons={};lines.forEach(line=>{const season=line.season||'2025–26';(seasons[season]||(seasons[season]=[])).push(line);});
   const add=(a,k,v)=>{if(hasStat(v))a[k]=(a[k]||0)+Number(v);};
@@ -1276,7 +1303,7 @@ function teamPathHTML(p){
   const seasons=['2025–26','2026–27','2027–28'].filter(season=>bySeason[season]?.length);
   return `<div class="spanel team-path-panel"><div class="sphl">Team path</div><div class="team-path">${seasons.map((season,index)=>`<div class="team-season"><span>${season}</span><div>${[...new Set(bySeason[season])].map(team=>`<span class="team-season-club">${teamMark(team,'card-team-mark')}<strong>${esc(team)}</strong></span>`).join('')}</div></div>${index<seasons.length-1?'<i>→</i>':''}`).join('')}</div></div>`;
 }
-function cardViewHTML(p){
+function cardViewHTML(p,season='d1'){
   const o=overall(p),t=tierOf(o),fl=flagFor(p.country);
   const photo=p.headshot?`<img src="${esc(p.headshot)}" alt="">`:`<div class="ph">${esc(initials(p.name))}</div>`;
   const role=cleanRole(p.role);
@@ -1285,7 +1312,7 @@ function cardViewHTML(p){
       :`<div class="role-title" style="color:#6c7a88">No role notes yet</div>`)+`</div>`;
   return `<div class="scard">
     <div class="scard-hd">
-      <div class="card-identity"><span>2027 NHL DRAFT · PROSPECT FILE</span><div class="hd-name-static">${esc(p.name)}</div><small>${esc(p.pos||'—')} · ${flagFor(p.country)} ${esc(p.country||'')}</small></div>
+      <div class="card-identity"><span>2027 NHL DRAFT · ${season==='draft'?'DRAFT YEAR':'D-1'} PROSPECT FILE</span><div class="hd-name-static">${esc(p.name)}</div><small>${esc(p.pos||'—')} · ${flagFor(p.country)} ${esc(p.country||'')}</small></div>
       <div class="hd-ovr"><span class="ovrnum">${o.toFixed(0)}</span><small>OVR</small>
         <span class="chip" style="background:${t.color}">${t.name}</span></div>
     </div>
@@ -1310,7 +1337,7 @@ function cardViewHTML(p){
   </div>`;
 }
 
-let editId=null,draftP=null,viewId=null,mode='view';
+let editId=null,draftP=null,viewId=null,mode='view',cardSeason='d1',editSeason='d1';
 function setFooter(){
   const v=mode==='view';
   $('#editHint').style.display=v?'none':'flex';
@@ -1321,25 +1348,26 @@ function setFooter(){
   $('#mSave').style.display=v?'none':'inline-block';
   $('#mDelete').style.display=(!v && editId && isAdmin())?'inline-block':'none';
 }
-function openView(id){
-  const p=byId(id); if(!p)return;
+function openView(id,season=prospectSeasonView){
+  const source=byId(id); if(!source)return; cardSeason=season==='draft'?'draft':'d1'; const p=playerForSeason(source,cardSeason);
   mode='view'; viewId=id; editId=null; draftP=null;
-  $('#mTitle').textContent=p.name;
-  $('#cardEditor').innerHTML=cardViewHTML(p);
+  $('#mTitle').textContent=`${p.name} · ${cardSeason==='draft'?'Draft year':'D-1'}`;
+  $('#cardEditor').innerHTML=cardViewHTML(p,cardSeason);
   setFooter(); $('#overlay').classList.add('show'); hydrateTeamLogos($('#cardEditor'));
 }
 $('#addBtn').onclick=()=>{if(isAdmin())openEditor(null);};
 $('#mClose').onclick=closeEditor;
 $('#mClose2').onclick=closeEditor;
-$('#mEdit').onclick=()=>{ const status=$('#codeSaveStatus');if(status)status.textContent='';if(viewId)openEditor(viewId); };
-$('#mCancel').onclick=()=>{ if(editId)openView(editId); else closeEditor(); };
+$('#mEdit').onclick=()=>{ const status=$('#codeSaveStatus');if(status)status.textContent='';if(viewId)openEditor(viewId,cardSeason); };
+$('#mCancel').onclick=()=>{ if(editId)openView(editId,editSeason); else closeEditor(); };
 $('#overlay').onclick=e=>{ if(e.target.id==='overlay')closeEditor(); };
 const blankPlayer=()=>({id:null,name:'',team:'',pos:'',shot:'L',country:'',height:'',weight:'',headshot:'',
   league:'',games:'',goals:'',assists:'',points:'',ppg:'',gaa:'',svPct:'',wins:'',losses:'',shutouts:'',skating:80,shooting:80,iq:80,ozone:80,dzone:80,phys:80,role:[]});
-function openEditor(id){
+function openEditor(id,season=prospectSeasonView){
   if(!PLAYER_EDITING_ENABLED)return;
-  mode='edit'; editId=id; const src=id?byId(id):blankPlayer(); draftP=JSON.parse(JSON.stringify(src));
-  $('#mTitle').textContent=id?'Edit Prospect':'Add Prospect';
+  mode='edit'; editId=id; editSeason=season==='draft'?'draft':'d1'; const src=id?playerForSeason(byId(id),editSeason):blankPlayer(); draftP=JSON.parse(JSON.stringify(src));
+  $('#mTitle').textContent=id?`Edit Prospect · ${editSeason==='draft'?'Draft year':'D-1'}`:'Add Prospect';
+  $('#editHint').textContent=editSeason==='d1'?'🔒 D-1 ratings are locked. Player details and notes can still be maintained.':'✏️ Draft-year ratings are editable and saved separately from the locked D-1 baseline.';
   buildCardEditor(); setFooter(); $('#overlay').classList.add('show');
 }
 function updateOvr(){ const o=overall(draftP),t=tierOf(o);
@@ -1347,7 +1375,7 @@ function updateOvr(){ const o=overall(draftP),t=tierOf(o);
   const c=$('#ceTier'); if(c){ c.textContent=t.name; c.style.background=t.color; } }
 function setCePhoto(){ const old=$('#ceImg'); if(old)old.outerHTML=ceImgMarkup(draftP); }
 function buildCardEditor(){
-  $('#cardEditor').innerHTML=cardEditorHTML(draftP);
+  $('#cardEditor').innerHTML=cardEditorHTML(draftP,editSeason==='d1'&&Boolean(editId));
   const bind=(id,key,after)=>{ const el=$('#'+id); if(el)el.oninput=()=>{ draftP[key]=el.value; if(after)after(); }; };
   bind('ceName','name'); bind('ceTeam','team'); bind('ceLeague','league'); bind('ceHt','height'); bind('ceWt','weight');
   bind('cePos','pos',updateOvr); bind('ceShot','shot');
@@ -1381,21 +1409,36 @@ const persistPlayerOverride=player=>postLocalPlayerApi('/api/player-overrides',p
 const commitPlayerOverrides=()=>postLocalPlayerApi('/api/player-overrides/commit');
 $('#mSave').onclick=async()=>{
   if(!PLAYER_EDITING_ENABLED||!draftP)return;
+  const saveButton=$('#mSave');
+  saveButton.disabled=true;
   draftP.name=(draftP.name||'').trim();
-  if(!draftP.name){ const n=$('#ceName'); if(n){ n.focus(); n.style.borderColor='#E0705A'; } return; }
+  if(!draftP.name){ const n=$('#ceName'); if(n){ n.focus(); n.style.borderColor='#E0705A'; } saveButton.disabled=false; return; }
   ATTRS.forEach(([k])=>draftP[k]=Math.max(0,Math.min(100,Math.round(+draftP[k]||0))));
   ['games','goals','assists','points','ppg','gaa','svPct','wins','losses','shutouts'].forEach(k=>{draftP[k]=draftP[k]===''?'':Math.max(0,Number(draftP[k])||0);});
-  if(editId){ const existing=byId(editId),oldScore=overall(existing),newScore=overall(draftP);
-    draftP.previousOverall=Math.abs(newScore-oldScore)>=.05?oldScore:(Number(existing.previousOverall)||oldScore);
-    draftP._localEdit=true;
-    Object.assign(existing,draftP);
-  } else { draftP.id=uid(); draftP.previousOverall=overall(draftP); state.players.push(draftP); }
+  if(editId){
+    const existing=byId(editId),oldScore=overallForSeason(existing,editSeason),newScore=overall(draftP);
+    const metadata={...draftP};ATTRS.forEach(([key])=>delete metadata[key]);
+    ['id','d1Ratings','draftYearRatings','previousOverall','draftPreviousOverall','_localEdit','role'].forEach(key=>delete metadata[key]);
+    Object.assign(existing,metadata,{_localEdit:true});
+    if(editSeason==='draft'){
+      existing.draftYearRatings={...Object.fromEntries(ATTRS.map(([key])=>[key,draftP[key]])),role:cleanRole(draftP.role)};
+      existing.draftPreviousOverall=Math.abs(newScore-oldScore)>=.05?oldScore:(Number(existing.draftPreviousOverall)||oldScore);
+    }else{
+      // D-1 rating values remain frozen; role notes are not ratings and may be maintained.
+      existing.role=cleanRole(draftP.role);existing.d1Ratings={...existing.d1Ratings,role:cleanRole(draftP.role)};
+    }
+  } else {
+    draftP.id=uid();draftP.role=cleanRole(draftP.role);draftP.d1Ratings=ratingSnapshot(draftP);draftP.draftYearRatings=ratingSnapshot(draftP);
+    draftP.previousOverall=overall(draftP);state.players.push(draftP);
+  }
   const savedId=editId||draftP.id;
   save();
   const persisted=await persistPlayerOverride(byId(savedId));
+  const committed=persisted&&await commitPlayerOverrides();
   renderPlayers(); if($('#view-home').classList.contains('active'))renderHome(); if($('#view-board').classList.contains('active'))renderBoard(); if($('#view-stock').classList.contains('active'))renderStock();
-  openView(savedId);
-  const status=$('#codeSaveStatus');if(status){status.textContent=persisted?'✓ Saved — code update queued':'Saved in browser only';status.classList.toggle('failed',!persisted);}
+  openView(savedId,editSeason);
+  const status=$('#codeSaveStatus');if(status){status.textContent=committed?'✓ Saved permanently':persisted?'Saved in browser; code update still queued':'Saved in browser only';status.classList.toggle('failed',!committed);}
+  saveButton.disabled=false;
 };
 $('#mCommitCode').onclick=async()=>{
   if(!PLAYER_EDITING_ENABLED)return;
@@ -1481,7 +1524,7 @@ function placeDraftPlayer(pid,toSlot,fromSlot=null){
 }
 let draftDrag=null;
 function availableDraftPlayers(){ const taken=draftedIds(-1);
-  return state.players.filter(p=>!taken.has(p.id)).map(p=>({...p,_o:overall(p)})).sort((a,b)=>b._o-a._o); }
+  return state.players.filter(p=>!taken.has(p.id)).map(p=>({...playerForSeason(p,'draft'),_o:overallForSeason(p,'draft')})).sort((a,b)=>b._o-a._o); }
 function setPoolVisibility(){
   $('#draftWorkspace').classList.toggle('pool-hidden',!playerPoolOpen);
   $('#draftWorkspace').classList.toggle('pool-expanded',playerPoolOpen&&playerPoolExpanded);
@@ -1511,7 +1554,7 @@ function renderPoolPlayers(){
       <button class="draft-now" data-draft="${p.id}" draggable="false" title="Draft ${esc(p.name)}">${target<0?'Complete':`Draft #${target+1}`}</button></span>
   </article>`; }).join('')||'<div class="pool-empty">No available players match.</div>';
   $$('#poolPlayers [data-draft]').forEach(btn=>btn.onclick=e=>{ e.stopPropagation(); const slot=activeDraftSlot(); if(slot>=0)placeDraftPlayer(btn.dataset.draft,slot); });
-  $$('#poolPlayers [data-details]').forEach(btn=>btn.onclick=e=>{ e.stopPropagation(); openView(btn.dataset.details); });
+  $$('#poolPlayers [data-details]').forEach(btn=>btn.onclick=e=>{ e.stopPropagation(); openView(btn.dataset.details,'draft'); });
   $$('#poolPlayers [data-best]').forEach(card=>{
     card.ondblclick=()=>{ const slot=activeDraftSlot(); if(slot>=0)placeDraftPlayer(card.dataset.best,slot); };
     card.ondragstart=e=>{ draftDrag={type:'available',pid:card.dataset.best}; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',card.dataset.best); card.classList.add('dragging'); };
@@ -1523,10 +1566,10 @@ function renderDraftRecent(){
   const completed=Object.entries(state.draft.picks).map(([slot,id])=>({slot:+slot,player:byId(id)})).filter(item=>item.player).sort((a,b)=>b.slot-a.slot).slice(0,7);
   const next=activeDraftSlot(),upcoming=next<0?[]:Array.from({length:4},(_,index)=>next+index).filter(slot=>slot<(state.draft.rounds||1)*32&&!state.draft.picks[slot]);
   panel.innerHTML=`<div class="recent-head"><span>Draft feed</span><strong>Recent picks</strong></div>
-    <div class="recent-list">${completed.length?completed.map(({slot,player})=>{const o=overall(player);return `<button class="recent-pick" data-recent-player="${player.id}"><b class="tnum">${slot+1}</b>${thumb(player,'recent-thumb')}<span><strong>${esc(player.name)}</strong><small>${esc(teamName(slot)||'Team TBD')} · ${esc(player.pos||'—')}</small></span><em class="tnum">${o.toFixed(0)}</em></button>`;}).join(''):'<div class="recent-empty">Your selections will appear here.</div>'}</div>
+    <div class="recent-list">${completed.length?completed.map(({slot,player})=>{const o=overallForSeason(player,'draft');return `<button class="recent-pick" data-recent-player="${player.id}"><b class="tnum">${slot+1}</b>${thumb(player,'recent-thumb')}<span><strong>${esc(player.name)}</strong><small>${esc(teamName(slot)||'Team TBD')} · ${esc(player.pos||'—')}</small></span><em class="tnum">${o.toFixed(0)}</em></button>`;}).join(''):'<div class="recent-empty">Your selections will appear here.</div>'}</div>
     <div class="upcoming-head"><span>Coming up</span></div>
     <div class="upcoming-list">${upcoming.length?upcoming.map(slot=>`<button data-upcoming-slot="${slot}" class="${slot===next?'on':''}"><b>#${slot+1}</b><span>${esc(teamName(slot)||'Team TBD')}</span></button>`).join(''):'<div class="recent-empty">Draft complete.</div>'}</div>`;
-  $$('[data-recent-player]').forEach(button=>button.onclick=()=>openView(button.dataset.recentPlayer));
+  $$('[data-recent-player]').forEach(button=>button.onclick=()=>openView(button.dataset.recentPlayer,'draft'));
   $$('[data-upcoming-slot]').forEach(button=>button.onclick=()=>{selectDraftSlot(+button.dataset.upcomingSlot);document.querySelector(`[data-drop-slot="${button.dataset.upcomingSlot}"]`)?.scrollIntoView({behavior:'smooth',block:'center'});});
 }
 function setDraftView(){
@@ -1541,7 +1584,7 @@ function renderDraftResults(){
   let picked=0,rows='';
   for(let slot=0;slot<total;slot++){ const pid=state.draft.picks[slot],pl=pid&&byId(pid),round=Math.floor(slot/32)+1,pick=(slot%32)+1;
     if(pl)picked++;
-    const o=pl?overall(pl):0,t=pl?tierOf(o):null;
+    const o=pl?overallForSeason(pl,'draft'):0,t=pl?tierOf(o):null;
     const nhlTeam=teamName(slot);
     rows+=`<div class="result-row ${pl?'':'open'}"><span class="result-pick"><b class="tnum">${slot+1}</b><small>R${round} · P${pick}</small></span>
       <span class="result-player">${pl?`${thumb(pl,'result-thumb')}<span><strong>${esc(pl.name)} ${flagFor(pl.country)?`<span class="inline-flags">${flagFor(pl.country)}</span>`:''}</strong><small>${nhlTeam?esc(nhlTeam)+' · ':''}${esc(pl.team||'')}</small></span>`:'<em>Open pick</em>'}</span>
@@ -1574,7 +1617,7 @@ function renderDraft(){
     for(let p=0;p<32;p++){ const slot=(r-1)*32+p, op=slot+1, pid=state.draft.picks[slot];
       let body;
       if(pid){ const pl=byId(pid);
-        if(pl){ const o=overall(pl),t=tierOf(o);
+        if(pl){ const o=overallForSeason(pl,'draft'),t=tierOf(o);
           body=`<div class="picked" draggable="true" data-drag-slot="${slot}" title="Drag to move or swap this pick"><span class="drag-grip" aria-hidden="true">⠿</span>${thumb(pl)}<div style="flex:1;min-width:0"><div class="nm">${esc(pl.name)} ${flagFor(pl.country)?`<span class="inline-flags">${flagFor(pl.country)}</span>`:''}</div>
             <div class="sub">${esc(pl.pos||'')} · ${esc(pl.team||'')}</div>
             <div class="pick-statline"><span>${esc(pl.height||'—')} · ${esc(pl.weight||'—')}</span><span>${showStat(pl.games)||'—'} GP</span><span>${isGoalie(pl)?`${hasStat(pl.svPct)?Number(pl.svPct).toFixed(3).replace(/^0/,''):'—'} SV%`:`${showStat(pl.points)||'—'} PTS · ${showStat(pl.ppg,2)||'—'} P/GP`}</span></div></div>
@@ -1595,7 +1638,7 @@ function renderDraft(){
   $$('#dBoard .slot').forEach(card=>card.onclick=e=>{if(!e.target.closest('button,select,.picked')&&!state.draft.picks[+card.dataset.dropSlot])selectDraftSlot(+card.dataset.dropSlot);});
   $$('#dBoard [data-draft-best-slot]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const player=availableDraftPlayers()[0]; if(player)placeDraftPlayer(player.id,+b.dataset.draftBestSlot); });
   $$('#dBoard [data-clear]').forEach(b=>b.onclick=()=>{draftActiveSlot=+b.dataset.clear;delete state.draft.picks[b.dataset.clear];save();renderDraft();});
-  $$('#dBoard [data-pick-details]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openView(b.dataset.pickDetails); });
+  $$('#dBoard [data-pick-details]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openView(b.dataset.pickDetails,'draft'); });
   $$('#dBoard [data-drag-slot]').forEach(card=>{
     card.ondragstart=e=>{ const from=+card.dataset.dragSlot; draftDrag={type:'pick',from,pid:state.draft.picks[from]};
       e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',String(from)); card.classList.add('dragging'); };

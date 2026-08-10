@@ -111,6 +111,113 @@ if (Array.isArray(prospects)) {
     }
   });
 
+  // Notable 2027-eligible players on final 2026 Hlinka Gretzky Cup rosters.
+  // All six scouting attributes intentionally begin at 75 for a neutral draft-year baseline.
+  const HLINKA_2026_ADDITIONS = [
+    ['Malik L\'Italien','Halifax Mooseheads','QMJHL','D','L','6\'3"','201lbs','Canada','Jun 10, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=306'],
+    ['Cooper McAslan','London Knights','OHL','D','R','6\'2"','195lbs','Canada','Mar 16, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=306'],
+    ['Gavin Burcar','Spokane Chiefs','WHL','F','R','6\'1"','185lbs','USA','Jan 8, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=305'],
+    ['Gerry DiCunzolo','Peterborough Petes','OHL','F','L','5\'9"','171lbs','USA','Jun 16, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=305'],
+    ['Nolan Snyder','Kingston Frontenacs','OHL','F','R','5\'11"','178lbs','USA','Apr 13, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=305'],
+    ['Milo Helte','Växjö Lakers HC U18','U18 Nationell','F','L','5\'11"','173lbs','Sweden','Mar 26, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=303'],
+    ['Jakub Polasek','HC Oceláři Třinec U20','Czechia U20','F','L','5\'8"','178lbs','Czechia','Apr 19, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=302'],
+    ['Max Poikela','Ilves U20','U20 SM-sarja','F','L','6\'1"','186lbs','Finland','Sep 9, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=307'],
+    ['Konsta Rautio','Kärpät U18','U18 SM-sarja','D','L','6\'1"','183lbs','Finland','Jan 9, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=307'],
+    ['Alessandro Domenichelli','Portland Winterhawks','WHL','F','R','5\'10"','183lbs','Switzerland','May 11, 2009','https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=304']
+  ].map(([name,team,league,pos,shot,height,weight,country,dob,hlinkaSource]) => {
+    const ep = typeof EP_2027_CURRENT === 'object' ? EP_2027_CURRENT[name] : null;
+    const statLines = Array.isArray(ep?.statLines) ? ep.statLines : [];
+    const primary = statLines.reduce((best,line) => Number(line.games) > Number(best?.games || -1) ? line : best, null);
+    const verifiedDraft = ep?.profileSeason === '26/27' && ep.draftTeam;
+    const draftTeam = verifiedDraft ? ep.draftTeam : team;
+    const draftLeague = verifiedDraft ? ep.draftLeague : league;
+    return {
+      name,team:draftTeam,draftTeam,draftLeague,statsTeam:primary?.team||'',league:primary?.league||'',pos,shot,height,weight,country,dob,
+      source:ep?.source||hlinkaSource,hlinkaSource,headshot:ep?.headshot||'',statLines,
+      games:primary?.games??'',goals:primary?.goals??'',assists:primary?.assists??'',points:primary?.points??'',ppg:primary?.ppg??'',
+      skating:75,shooting:75,iq:75,ozone:75,dzone:75,phys:75,role:[],hlinka2026:true
+    };
+  });
+  HLINKA_2026_ADDITIONS.push({
+    name:'Benjamin Veitch',team:'Newfoundland Regiment',draftTeam:'Newfoundland Regiment',draftLeague:'QMJHL',
+    statsTeam:'Newfoundland Regiment',league:'QMJHL',pos:'C',shot:'L',height:'6\'1"',weight:'199lbs',country:'Canada',
+    dob:'Oct 11, 2009',birthplace:'St. John\'s, NL, CAN',
+    source:'https://www.eliteprospects.com/player/1049009/benjamin-veitch',
+    hlinkaSource:'https://hlinkagretzkycup.ca/en-ca/season/2026/stats/team-rosters?teamid=306',
+    headshot:'assets/prospects/ep-2027-d1/benjamin-veitch.jpg',
+    games:58,goals:11,assists:10,points:21,ppg:0.36,
+    statLines:[
+      {season:'2025–26',team:'Newfoundland Regiment',league:'QMJHL',games:58,goals:11,assists:10,points:21,ppg:0.36,playoffs:{games:12,goals:5,assists:2,points:7,ppg:0.58}},
+      {season:'2025–26',team:'Canada Red U17',league:'WHC-17',games:5,goals:2,assists:0,points:2,ppg:0.40},
+      {season:'2026–27',team:'Canada U18',league:'Hlinka Gretzky Cup',games:2,goals:1,assists:0,points:1,ppg:0.50}
+    ],
+    skating:75,shooting:75,iq:75,ozone:75,dzone:75,phys:75,role:[],hlinka2026:true
+  });
+  HLINKA_2026_ADDITIONS.push(
+    {
+      name:'Ethan Sung',team:'Sioux Falls Stampede',draftTeam:'Sioux Falls Stampede',draftLeague:'USHL',
+      statsTeam:'Shattuck St. Mary\'s 18U Prep',league:'USHS-Prep',pos:'C',shot:'R',height:'5\'8"',weight:'181lbs',country:'USA',
+      dob:'Aug 15, 2009',birthplace:'Los Angeles, CA, USA',
+      source:'https://www.eliteprospects.com/player/701420/ethan-sung',
+      hlinkaSource:'https://teamusa.usahockey.com/2026hgc-roster',
+      headshot:'assets/prospects/ep-2027-d1/ethan-sung.jpg',
+      games:53,goals:28,assists:29,points:57,ppg:1.08,
+      statLines:[
+        {season:'2025–26',team:'Shattuck St. Mary\'s 18U Prep',league:'USHS-Prep',games:53,goals:28,assists:29,points:57,ppg:1.08},
+        {season:'2026–27',team:'USA U18',league:'Hlinka Gretzky Cup',games:5,goals:4,assists:2,points:6,ppg:1.20}
+      ],
+      skating:75,shooting:75,iq:75,ozone:75,dzone:75,phys:75,role:[],hlinka2026:true
+    },
+    {
+      name:'Colin Grubb',team:'Brandon Wheat Kings',draftTeam:'Brandon Wheat Kings',draftLeague:'WHL',
+      statsTeam:'Shattuck St. Mary\'s 18U Prep',league:'USHS-Prep',pos:'C',shot:'L',height:'6\'0"',weight:'185lbs',country:'USA',
+      dob:'Apr 2, 2009',birthplace:'Minot, ND, USA',
+      source:'https://www.eliteprospects.com/player/701519/colin-grubb',
+      hlinkaSource:'https://teamusa.usahockey.com/2026hgc-roster',
+      headshot:'assets/prospects/ep-2027-d1/colin-grubb.jpg',
+      games:51,goals:13,assists:27,points:40,ppg:0.78,
+      statLines:[
+        {season:'2025–26',team:'Shattuck St. Mary\'s 18U Prep',league:'USHS-Prep',games:51,goals:13,assists:27,points:40,ppg:0.78},
+        {season:'2026–27',team:'USA U18',league:'Hlinka Gretzky Cup',games:5,goals:2,assists:2,points:4,ppg:0.80}
+      ],
+      skating:75,shooting:75,iq:75,ozone:75,dzone:75,phys:75,role:[],hlinka2026:true
+    },
+    {
+      name:'Ryland Rooney',team:'Sioux Falls Stampede',draftTeam:'Sioux Falls Stampede',draftLeague:'USHL',
+      statsTeam:'Chicago Steel',league:'USHL',pos:'F',shot:'R',height:'6\'2"',weight:'190lbs',country:'USA',
+      dob:'Mar 24, 2009',birthplace:'Dellwood, MN, USA',
+      source:'https://www.eliteprospects.com/player/690046/ryland-rooney',
+      hlinkaSource:'https://teamusa.usahockey.com/2026hgc-roster',
+      headshot:'assets/prospects/ep-2027-d1/ryland-rooney.jpg',
+      games:27,goals:5,assists:4,points:9,ppg:0.33,
+      statLines:[
+        {season:'2025–26',team:'Chicago Steel',league:'USHL',games:27,goals:5,assists:4,points:9,ppg:0.33},
+        {season:'2026–27',team:'USA U18',league:'Hlinka Gretzky Cup',games:5,goals:2,assists:2,points:4,ppg:0.80}
+      ],
+      skating:75,shooting:75,iq:75,ozone:75,dzone:75,phys:75,role:[],hlinka2026:true
+    },
+    {
+      name:'Cameron Minella',team:'Halifax Mooseheads',draftTeam:'Halifax Mooseheads',draftLeague:'QMJHL',
+      statsTeam:'Halifax Mooseheads',league:'QMJHL',pos:'D',shot:'L',height:'5\'11"',weight:'170lbs',country:'USA',
+      dob:'Aug 29, 2009',birthplace:'Darien, CT, USA',
+      source:'https://www.eliteprospects.com/player/978999/cameron-minella',
+      hlinkaSource:'https://teamusa.usahockey.com/2026hgc-roster',
+      headshot:'assets/prospects/ep-2027-d1/cameron-minella.jpg',
+      games:64,goals:3,assists:6,points:9,ppg:0.14,
+      statLines:[
+        {season:'2025–26',team:'Halifax Mooseheads',league:'QMJHL',games:64,goals:3,assists:6,points:9,ppg:0.14,playoffs:{games:4,goals:0,assists:0,points:0,ppg:0}},
+        {season:'2026–27',team:'USA U18',league:'Hlinka Gretzky Cup',games:5,goals:0,assists:3,points:3,ppg:0.60}
+      ],
+      skating:75,shooting:75,iq:75,ozone:75,dzone:75,phys:75,role:[],hlinka2026:true
+    }
+  );
+  HLINKA_2026_ADDITIONS.forEach(player => {
+    if (![...importNameKeys(player.name)].some(key => existingImportKeys.has(key))) {
+      prospects.push(player);
+      importNameKeys(player.name).forEach(key => existingImportKeys.add(key));
+    }
+  });
+
   // Elite Prospects U18 Nationell snapshot supplied for the 2027 D-1 pool.
   // Existing seed records are updated in place so a player can never be duplicated.
   const epD1AssetSlug = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

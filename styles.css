@@ -181,6 +181,7 @@ td.at{text-align:center;color:var(--ink);width:40px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .slb{font-weight:700;font-size:13px;color:#1d2a36;letter-spacing:.2px}
 .srow .svl{width:58px;flex:none;background:#fff;border:1px solid #aab4be;border-radius:6px;text-align:right;font-weight:800;font-size:16px;color:#2E6FB0;padding:3px 7px}
+.srow .svl:disabled{background:#edf1f4;border-color:#d5dce2;color:#667583;cursor:not-allowed}
 .svl::-webkit-outer-spin-button,.svl::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .strack{height:13px;background:#D2D8DF;border:1px solid #9aa6b4;border-radius:3px;margin-top:5px;overflow:hidden}
 .strack i{display:block;height:100%;background:#16263F}
