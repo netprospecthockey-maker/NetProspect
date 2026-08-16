@@ -549,6 +549,26 @@ const SOURCE_RATINGS_BY_PLAYER=Object.fromEntries(SEED_PLAYERS.map(player=>{
   const goalie=GOALIE_GRADES[name],defaults=DEFAULT_GRADE_OVERRIDES[name],stillDefault=ATTRS.every(([key])=>Number(player[key])===75);
   return [name,{...ratings,...(goalie||(stillDefault&&defaults)||{})}];
 }));
+const CODE_PLAYER_RATING_FINGERPRINT=(()=>{
+  const overrides=typeof LOCAL_PLAYER_OVERRIDES==='object'&&LOCAL_PLAYER_OVERRIDES?LOCAL_PLAYER_OVERRIDES:{};
+  const payload=Object.keys(overrides).sort().map(name=>{
+    const player=overrides[name]||{},d1=player.d1Ratings||{},draft=player.draftYearRatings||{};
+    const values=ATTRS.flatMap(([key])=>[player[key]??'',d1[key]??'',draft[key]??'']);
+    return `${name}:${values.join(',')}:${JSON.stringify(d1.role||[])}:${JSON.stringify(draft.role||[])}`;
+  }).join('|');
+  let hash=2166136261;
+  for(let index=0;index<payload.length;index++){hash^=payload.charCodeAt(index);hash=Math.imul(hash,16777619);}
+  return `${Object.keys(overrides).length}-${(hash>>>0).toString(36)}`;
+})();
+function applyCodeBackedRatings(player,override){
+  ATTRS.forEach(([key])=>{if(Number.isFinite(Number(override?.[key])))player[key]=Number(override[key]);});
+  if(override?.d1Ratings)player.d1Ratings=normalizeRatingSnapshot(override.d1Ratings,player);
+  if(override?.draftYearRatings)player.draftYearRatings=normalizeRatingSnapshot(override.draftYearRatings,player.d1Ratings||player);
+  if(Array.isArray(override?.role))player.role=cleanRole(override.role);
+  if(Number.isFinite(Number(override?.previousOverall)))player.previousOverall=Number(override.previousOverall);
+  if(Number.isFinite(Number(override?.draftPreviousOverall)))player.draftPreviousOverall=Number(override.draftPreviousOverall);
+  player._localEdit=true;
+}
 const verifiedDraftTeamDataFor=p=>{
   const current=typeof EP_2027_CURRENT==='object'&&EP_2027_CURRENT[p.name];
   return current?.profileSeason==='26/27'&&current.draftTeam?{draftTeam:current.draftTeam,draftLeague:current.draftLeague||''}:{};
@@ -559,7 +579,7 @@ const seedState=()=>({players:SEED_PLAYERS.map(original=>{
     {team:rawStatsTeam,...production}=stats,statsTeam=cleanTeamName(rawStatsTeam)||p.statsTeam||p.team||'';
   const seeded={id:uid(),...p,...grades,...bio,...production,...verifiedDraftTeamDataFor(p),team:p.team||statsTeam,statsTeam,statLines:(typeof POINT_STAT_LINES==='object'&&POINT_STAT_LINES[p.name])||VERIFIED_STAT_LINES[p.name]||p.statLines,headshot:p.headshot||bio.photo||'',country:COUNTRY_BY_PLAYER[p.name]||p.country,role:cleanRole(p.role)};
   seeded.d1Ratings=normalizeRatingSnapshot(p.d1Ratings,seeded);seeded.draftYearRatings=normalizeRatingSnapshot(p.draftYearRatings,seeded.d1Ratings);return seeded;
-}),draft:{rounds:1,teams:[],picks:{}},seedVersion:SEED_VERSION,canonicalRankingsVersion:CANONICAL_RANKINGS_VERSION,recoveredU18RatingsVersion:RECOVERED_U18_RATINGS_VERSION,seasonRatingsVersion:SEASON_RATINGS_VERSION,draftTeamDataVersion:DRAFT_TEAM_DATA_VERSION,countryDataVersion:COUNTRY_DATA_VERSION,pointStatsVersion:POINT_STATS_VERSION,bioDataVersion:BIO_DATA_VERSION,statLinesVersion:STAT_LINES_VERSION,goalieGradesVersion:GOALIE_GRADES_VERSION,defaultGradeVersion:DEFAULT_GRADE_VERSION});
+}),draft:{rounds:1,teams:[],picks:{}},seedVersion:SEED_VERSION,canonicalRankingsVersion:CANONICAL_RANKINGS_VERSION,recoveredU18RatingsVersion:RECOVERED_U18_RATINGS_VERSION,seasonRatingsVersion:SEASON_RATINGS_VERSION,codePlayerRatingFingerprint:CODE_PLAYER_RATING_FINGERPRINT,draftTeamDataVersion:DRAFT_TEAM_DATA_VERSION,countryDataVersion:COUNTRY_DATA_VERSION,pointStatsVersion:POINT_STATS_VERSION,bioDataVersion:BIO_DATA_VERSION,statLinesVersion:STAT_LINES_VERSION,goalieGradesVersion:GOALIE_GRADES_VERSION,defaultGradeVersion:DEFAULT_GRADE_VERSION});
 function load(){ const raw=rawGet(); let migrated=false;
   if(raw){ try{state=JSON.parse(raw);}catch(e){state=seedState();} } else state=seedState();
   if(state.seedVersion!==SEED_VERSION){
@@ -592,6 +612,11 @@ function load(){ const raw=rawGet(); let migrated=false;
   if(state.draftTeamDataVersion!==DRAFT_TEAM_DATA_VERSION){
     state.players.forEach(player=>Object.assign(player,verifiedDraftTeamDataFor(player)));
     state.draftTeamDataVersion=DRAFT_TEAM_DATA_VERSION;migrated=true;
+  }
+  if(state.codePlayerRatingFingerprint!==CODE_PLAYER_RATING_FINGERPRINT){
+    const overrides=typeof LOCAL_PLAYER_OVERRIDES==='object'&&LOCAL_PLAYER_OVERRIDES?LOCAL_PLAYER_OVERRIDES:{};
+    state.players.forEach(player=>{const override=overrides[player.name];if(override)applyCodeBackedRatings(player,override);});
+    state.codePlayerRatingFingerprint=CODE_PLAYER_RATING_FINGERPRINT;migrated=true;
   }
   state.players.forEach(player=>{
     const name=PLAYER_NAME_CORRECTIONS[player.name]||player.name,sourceRatings=SOURCE_RATINGS_BY_PLAYER[name];
@@ -753,7 +778,7 @@ function renderStock(){
     return {...draftPlayer,_o:draftOverall,_prev:d1Overall,_delta:Math.round((draftOverall-d1Overall)*10)/10};
   });
   const row=p=>`<button class="stock-row" data-id="${p.id}">${thumb(p,'stock-thumb')}<span class="stock-player"><strong>${esc(p.name)} ${flagFor(p.country)?`<span class="inline-flags">${flagFor(p.country)}</span>`:''}</strong><small>${esc(p.pos||'—')} · ${esc(prospectDraftTeamFor(p)||'')}</small></span><span class="stock-scores"><b>${p._o.toFixed(1)}</b><small>D-1 ${p._prev.toFixed(1)}</small></span><span class="stock-delta ${p._delta>0?'up':'down'}">${p._delta>0?'+':''}${p._delta.toFixed(1)}</span></button>`;
-  const risers=movers.filter(p=>p._delta>0).sort((a,b)=>b._delta-a._delta).slice(0,10),fallers=movers.filter(p=>p._delta<0).sort((a,b)=>a._delta-b._delta).slice(0,10);
+  const risers=movers.filter(p=>p._delta>0).sort((a,b)=>b._delta-a._delta),fallers=movers.filter(p=>p._delta<0).sort((a,b)=>a._delta-b._delta);
   const empty='<div class="stock-empty">TBD</div>';
   $('#risers').innerHTML=risers.map(row).join('')||empty;
   $('#fallers').innerHTML=fallers.map(row).join('')||empty;

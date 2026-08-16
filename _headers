@@ -4,3 +4,6 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+/localPlayerOverrides.js
+  Cache-Control: no-store, max-age=0, must-revalidate
