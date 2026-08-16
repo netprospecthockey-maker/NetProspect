@@ -2281,6 +2281,20 @@ body.launch-open{overflow:hidden}
   line-height:1.55;
   text-align:center;
 }
+#view-stock .stock-scroll{
+  max-height:min(520px,calc(100vh - 250px));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  -webkit-overflow-scrolling:touch;
+}
+#view-stock .stock-scroll:focus-visible{
+  outline:2px solid #2D84B8;
+  outline-offset:-2px;
+}
+@media(max-width:600px){
+  #view-stock .stock-scroll{max-height:390px}
+}
 #view-stock .stock-empty{
   display:flex;
   min-height:150px;
