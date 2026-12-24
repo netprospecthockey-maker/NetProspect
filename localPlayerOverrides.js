@@ -3935,7 +3935,7 @@ const LOCAL_PLAYER_OVERRIDES = {
       ]
     },
     "draftYearRatings": {
-      "skating": 85,
+      "skating": 86,
       "shooting": 82,
       "iq": 87,
       "ozone": 87,
@@ -3946,7 +3946,9 @@ const LOCAL_PLAYER_OVERRIDES = {
         "Shifty on offense",
         "Strong on the forecheck"
       ]
-    }
+    },
+    "draftPreviousOverall": 84.4,
+    "_ratingRevision": "b558de90-d71f-4ab9-b1e7-81e198c04059"
   },
   "Jaxon Jacobson": {
     "team": "Brandon Wheat Kings",
