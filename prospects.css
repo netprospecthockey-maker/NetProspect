@@ -1,0 +1,202 @@
+/* Prospect tools share the existing navy and ice palette. */
+.scout-tools,.card-actions,#homeUpdates{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.scout-tools{margin:0 0 12px}
+.scout-tools button,.card-actions button,#pairSeason,#homeUpdates button{
+  padding:8px 12px;border:1px solid #c9dbe8;border-radius:7px;color:#153953;background:white;font:700 12px var(--f);cursor:pointer
+}
+#watchHint,#homeUpdates{font-size:12px;color:#506679}
+#homeUpdates{margin:22px 0 0;gap:14px}
+#homeUpdates button{padding:0;border:0;background:none}
+#homeUpdates a{margin-left:auto;color:inherit}
+.scout-tools button[aria-pressed=true],.card-actions [aria-pressed=true],#pairSeason{background:#09365b;color:white}
+#pBody [data-watch]{color:#467291;cursor:pointer;border:none;background:none;font:18px/1 sans-serif;padding:2px 5px 2px 0;vertical-align:middle}
+#pBody [data-watch][aria-pressed=true]{color:#ad6800}
+#pBody .nm a{color:inherit;text-decoration:none}
+#pBody .nm a:hover,#homeUpdates button:hover{text-decoration:underline}
+#view-stock .stock-tools select,#pairContent select{color:#103856;background:#fff;color-scheme:light;appearance:auto;padding:6px 9px;font-size:14px;cursor:pointer}
+#view-stock .stock-tools label:has(select):after{display:none}
+#view-stock .stock-tools option,#pairContent option{background:white;color:#103856}
+#view-stock .stock-delta.flat{background:#edf4fa;color:#34536d}
+.stock-browse{margin-top:16px;border:1px solid #d7e2eb;background:white;border-radius:12px;overflow:hidden}
+#stockMatches{padding:16px;font-weight:700;color:var(--navy);cursor:pointer}
+#stockPlayers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));max-height:55vh;overflow:auto}
+#stockPlayers .stock-row{width:100%;min-width:0;text-align:left;border-top:1px solid #dfebf0}
+#stockPlayers p{padding:16px}
+#lBody .leader-change.fresh{color:#056747;background:#d5f8e9;font:800 10px/1.5 var(--f);padding:1px 5px;border-radius:4px}
+#overlay .modal:has(.hockey-file){width:min(642px,100%);display:flex;flex-direction:column;max-height:92dvh;background:white;box-shadow:0 18px 70px #08162c33}
+#overlay .modal:has(.hockey-file) .modal-bd2{min-height:0;max-height:none;overflow:auto;padding:16px 18px 0}
+#overlay .modal:has(.hockey-file) .modal-hd{padding:9px 17px;min-height:0;background:#f5f9fc}
+#overlay .modal:has(.hockey-file) #mTitle{font-size:14px;line-height:1.25}
+#overlay:has(.hockey-file) #mClose2{display:none!important}
+#overlay .modal-ft{flex-wrap:wrap;gap:6px}
+#overlay:has(.hockey-file) .modal-ft{padding:9px 18px}
+#overlay:has(.hockey-file) .modal-ft:not(:has(#mEdit[style*="inline"])){display:none}
+#overlay:has(.hockey-file) .modal-ft .btn,.hockey-file .card-actions button{padding:7px 11px;font:600 12px var(--f)}
+#overlay .code-save-status{flex:1 1 140px;font-size:11px;line-height:1.35}
+#overlay .code-save-status:empty{display:none}
+.hockey-file{display:grid;grid-template-columns:174px minmax(0,1fr);gap:12px 22px;color:#102c48}
+.trading-card{
+  container-type:inline-size;align-self:start;display:grid;grid-template-rows:18% 57% 25%;aspect-ratio:.695;
+  overflow:hidden;background:#0a2847;color:white;font:700 16px/1 BarlowDraft,Impact,sans-serif;
+  border-radius:9px!important;box-shadow:0 3px 10px #08213f1a
+}
+.card-grade{padding:0 8%;display:flex;gap:4%;align-items:center}
+.card-grade strong{font-size:17.5cqw;font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.card-grade small{font:700 6cqw var(--f);letter-spacing:.06em;color:#8ee8ff}
+.card-grade span{margin-left:auto;font-size:9cqw;letter-spacing:.015em}
+.portrait{position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#f4f9fe 25%,#d5eafa);color:#0b436e;font-size:27cqw}
+.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0%;mix-blend-mode:multiply}
+.nameplate{border-top:3px solid #61d6f5;display:flex;flex-direction:column;justify-content:center;padding:0 8%;gap:2px;text-transform:uppercase}
+.nameplate span{font:600 6cqw/1.1 var(--f);letter-spacing:.12em;color:#abdcf8}
+.nameplate strong{font-weight:700;line-height:1;letter-spacing:.013em;white-space:nowrap}
+.report{min-width:0;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+.report header,.report-title,.skill-meter{display:flex;align-items:center;gap:10px}
+.report header strong{font-size:16px;line-height:1.2;letter-spacing:-.015em}
+.report header small{display:block;color:#51697e;margin-top:3px;font-size:11px}
+.report header .card-origin{font-weight:600;color:#314e68}
+.report-title{justify-content:space-between;border-top:1px solid #dfe9f0;padding-top:9px;font-size:12px}
+.report-title b{color:#135d94}
+.report-title span{color:#526d83;font:600 11px var(--f)}
+.meters{display:grid;gap:6px}
+.skill-meter{font:500 12px/1.22 var(--f);font-variant-numeric:tabular-nums}
+.skill-meter span{width:100px}
+.skill-meter b{width:26px;text-align:right;font:700 12px/1 var(--f)}
+.skill-meter meter{flex:1;min-width:10px;height:6px;border:0;overflow:hidden;border-radius:6px!important;background:#e9eff4;appearance:none}
+.skill-meter meter::-webkit-meter-bar{height:6px;border:0;border-radius:6px;background:#e9eff4}
+.skill-meter meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#175e96,#1e9abd);border-radius:6px}
+.skill-meter meter::-moz-meter-bar{background:#1379ab;border-radius:6px}
+.card-line{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;background:#f1f6fa;padding:7px 0;border-radius:6px!important}
+.card-line span+span{border-left:1px solid #d9e7f0}
+.card-line small{display:block;color:#526a80;font:700 9px var(--f);letter-spacing:.07em}
+.card-line b{display:block;margin-top:3px;font-size:13px;font-variant-numeric:tabular-nums}
+.hockey-file :is(.notes,.history,.card-actions){grid-column:1/-1;min-width:0}
+.notes,.evidence{font-size:12px;line-height:1.45;color:#50677b;margin:0}
+.notes b{color:#0c365c;margin-right:5px}
+.hockey-file .notes{border-top:1px solid #e0eaf2;padding-top:10px}
+.hockey-file .notes summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:12px}
+.hockey-file .notes summary::-webkit-details-marker{display:none}
+.hockey-file .notes summary span{font:600 11px var(--f);white-space:nowrap;color:#176495}
+.hockey-file .notes summary span:after{content:" +"}
+.hockey-file .notes[open] summary span:after{content:" −"}
+.hockey-file .notes ul{margin:7px 0 0;padding-left:17px}
+.evidence{margin:4px 0 9px}.evidence a{color:#186597}
+.hockey-file .card-actions{gap:6px}
+.hockey-file .card-actions button:last-child{margin-left:auto}
+.hockey-file .history{border-top:1px solid #e0eaf2}
+.hockey-file .history summary{padding:12px 0;color:#365875;font-size:12px;font-weight:700;cursor:pointer}
+.history .season-lines{min-width:0;overflow:auto;margin-bottom:10px}
+.history .team-path-panel{margin-bottom:10px}
+@media(max-width:540px){
+  #overlay:has(.hockey-file){align-items:center;padding:8px}
+  #overlay .modal:has(.hockey-file) .modal-bd2{padding:12px 13px 0}
+  #overlay:has(.hockey-file) .modal-ft{padding:8px 13px}
+  .hockey-file{grid-template-columns:minmax(94px,34%) 1fr;gap:11px 12px}
+  .report{display:contents}
+  .report header{grid-area:1/2;align-self:start;display:block}
+  .report header .team-mark{display:none}
+  .report header small{line-height:1.45}
+  .report-title{grid-area:2/1/3/-1}
+  .trading-card{grid-area:1/1;width:100%;max-width:135px}
+  .meters{grid-column:1/-1;gap:6px}
+  .card-line{grid-area:1/2;align-self:end;margin-bottom:5px}
+  .card-line b{font-size:11px}.card-line small{font-size:8px}
+  .hockey-file .card-actions button{padding:7px 6px;font-size:11px}
+  .hockey-file .card-actions{gap:4px}
+  #overlay:has(.hockey-file) .modal-ft .btn{flex:0 0 auto;padding:7px 10px}
+  #overlay:has(.hockey-file) .modal-ft{justify-content:flex-end}
+  .report header{padding-bottom:48px}
+  .report header strong{font-size:14px}
+  .trading-card{align-self:center}
+  .skill-meter{font-size:11px}
+  .card-line{margin-bottom:0}
+  .report header small{font-size:10.5px}
+}
+
+#playerCompare{width:min(560px,96vw);max-height:92dvh;overflow:auto;border:none;border-radius:15px;padding:0;margin:auto;color:#0c304e;font:14px var(--f)}
+#playerCompare::backdrop{background:#04183299;backdrop-filter:blur(3px)}
+#playerCompare header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#0c304e;color:white}
+#playerCompare h2{font:700 18px var(--f);margin:0}#playerCompare .x{color:white}
+#pairContent{padding:16px;text-align:center}
+.pair-choices,.pair-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:center}
+.pair-choices select{width:100%;border-radius:6px;border:1px solid #ccdce6;margin:8px 0}
+.pair-choices .thumb{width:54px;height:58px;margin:auto}
+#pairSeason{margin:14px 0}
+.pair-line{grid-template-columns:1fr 1.5fr 1fr;padding:7px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.pair-line:nth-child(odd){background:#eef6fa}
+#directory{display:flex;justify-content:center;flex-wrap:wrap;gap:15px;padding:18px;font-size:13px}
+#directory a,#staticGuide a{color:#155b90}
+body.app-ready #directory{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+body.app-ready #directory:focus-within{position:relative;width:auto;height:auto;clip-path:none;padding:16px}
+body:has(#staticGuide){overflow:auto!important}
+body:has(#staticGuide) :is(#launchGate,.wrap,.topbar){display:none!important}
+#staticGuide{background:white;color:#123b5c;max-width:850px;padding:24px;margin:24px auto;line-height:1.6;overflow:auto}
+#staticGuide h2{font:700 22px var(--f);margin-top:22px}
+#staticGuide p{margin:10px 0}
+#staticGuide table{width:100%;min-width:0}
+#staticGuide td{padding:8px}
+
+#view-stock [hidden]{display:none!important}
+#view-stock .stock-grid:has(.stock-card[hidden]){grid-template-columns:1fr}
+#view-stock .stock-scroll{min-height:0;height:auto;max-height:44vh}
+#view-stock .stock-card{height:auto;min-height:0}
+#view-stock .stock-player{min-width:0}
+#view-stock .stock-player small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#view-stock .stock-tools :is(select,input){font-size:14px}
+#view-stock .stock-tools label>span{font-size:10px}
+#view-stock .stock-launch-note{font-size:13px}
+#playerCompare header button{min-width:38px;min-height:32px}
+@media(max-width:690px){
+  #view-stock .stock-head-notes{display:none}
+  #view-players .p-player{width:145px}
+  #view-players .p-country{width:86px}
+  #view-players .p-shot{width:72px}
+  #view-players .nm{display:flex;align-items:center}
+}
+
+.card-sweater{position:relative;width:100%;height:100%;clip-path:polygon(27% 9%,39% 6%,50% 15%,61% 6%,73% 9%,88% 18%,100% 66%,86% 73%,77% 47%,82% 96%,18% 96%,23% 47%,14% 73%,0 66%,12% 18%);background:linear-gradient(177deg,#0f3456 18%,#0e5880 18% 22%,#f7fcff 22% 25%,#093655 25% 66%,#65cce7 66% 70%,#f7fcff 70% 76%,#0d4166 76%);display:grid;place-items:center}
+.card-sweater span{font:italic 700 19cqw BarlowDraft,sans-serif;margin-top:-10%;color:white;letter-spacing:.03em;text-shadow:3px 3px #2085ac}
+
+#overlay:has(.hockey-file){align-items:center}
+
+/* Keep grade inputs and the editor footer within reach. */
+#overlay:has(.scard){align-items:center}
+#overlay .modal:has(.scard){max-height:94dvh;width:min(758px,100%);display:flex;flex-direction:column}
+#overlay:has(.scard) .modal-bd2{min-height:0;padding:12px 16px;overflow:auto}
+#overlay:has(.scard) :is(.modal-ft,.modal-hd){padding:9px 16px;min-height:0}
+#overlay:has(.scard) .edit-hint{margin-bottom:8px;font-size:12px}
+#cardEditor .scard{box-shadow:none;background:white}
+#cardEditor .scard-hd{min-height:0;padding:10px 14px;background:#0a2847}
+#cardEditor .scard-hd:after{display:none}
+#cardEditor .hd-name{font:700 19px var(--f);text-align:left}
+#cardEditor .hd-name:read-only{border:none;padding:0}
+#cardEditor .hd-ovr{flex-direction:row;align-items:center;gap:6px}
+#cardEditor .hd-ovr .ovrnum{color:white;font:700 30px/1 BarlowDraft,sans-serif}
+#cardEditor .hd-ovr .chip{display:none}
+#cardEditor .scard-bd{grid-template-columns:188px minmax(0,1fr);gap:14px;padding:12px}
+#cardEditor .scard-left{gap:6px}
+#cardEditor .photo-box{height:126px;background:#edf4fb;box-shadow:none}
+#cardEditor .photo-box img{object-fit:contain;mix-blend-mode:multiply}
+#cardEditor .spanel{padding:3px 0;text-align:left;background:none;border:none}
+#cardEditor .sphl{text-align:left;margin-bottom:3px}
+#cardEditor .scard-right{justify-content:flex-start;gap:12px}
+#cardEditor .attrwrap{padding:10px}
+#cardEditor .slb{font-size:10.5px}
+#cardEditor .strack{height:5px;border:0;background:#e9eff4}
+#cardEditor .strack i{background:#187dac}
+#cardEditor .srole{background:#f3f7fb;border:0}
+#cardEditor .srt{text-decoration:none;text-align:left}
+@media(max-width:660px){
+  #cardEditor .scard-bd{grid-template-columns:minmax(0,1fr);padding:8px}
+  #cardEditor .scard-right{grid-row:1}
+  #cardEditor .attrwrap{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:7px}
+  #cardEditor .srow{gap:3px}
+  #cardEditor .srow .svl{width:41px;padding:5px}
+  #cardEditor .slb{font-size:9px}
+  #cardEditor .hd-name{font-size:15px}
+  #overlay:has(.scard) .modal-bd2{padding:8px}
+  #overlay .code-save-status:not(:empty){flex-basis:100%}
+}
+
+.scout-tools [hidden]{display:none!important}
+.hockey-file .film-status{grid-column:1/-1;font-size:12px;color:#45627a}
+.film-status b{margin-right:8px;color:#126695}

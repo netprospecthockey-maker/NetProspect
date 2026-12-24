@@ -1,7 +1,11 @@
 .cache-draft2026-d1/
 .cache-ep-2027-current/
+.cache-ep-2027-draft-stats/
+.ratings-backup*/
 .env
 node_modules/
 firebase-debug.log*
 database-debug.log*
 ui-debug.log*
+
+/dist/

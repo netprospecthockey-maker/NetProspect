@@ -4,7 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "node server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "stats:draft-year": "node update-draft-year-stats.mjs --refresh",
+    "test": "node --test test/*.test.mjs",
+    "build": "node build-site.mjs",
+    "predev": "npm run build",
+    "prestart": "npm run build",
+    "build:intro": "node build-intro.mjs"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
@@ -12,5 +18,9 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
   }
 }

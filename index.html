@@ -3,14 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="/">
+<!-- page-meta -->
 <title>NetProspect | 2027 NHL Draft Rankings</title>
+<meta name="description" content="Explore independent 2027 NHL Draft rankings, goalie evaluations and player comparisons. Track rating changes and run a first-round mock draft.">
+<link rel="canonical" href="https://netprospecthockey.com/">
+<meta property="og:title" content="2027 NHL Draft Rankings | NetProspect">
+<meta property="og:description" content="Explore player ratings, compare prospects and run a first-round mock draft.">
+<meta property="og:url" content="https://netprospecthockey.com/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://netprospecthockey.com/assets/netprospect-logo.png">
+<meta name="twitter:card" content="summary">
+<!-- /page-meta -->
 <link rel="icon" type="image/png" href="assets/netprospect-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=92">
+  <link rel="stylesheet" href="styles.css?v=96">
+  <link rel="stylesheet" href="draft-room.css?v=8">
+<link rel="stylesheet" href="prospects.css?v=4">
 </head>
 <body class="launch-open">
+<!-- draft-guide -->
 
 <div class="launch-gate" id="launchGate" role="dialog" aria-modal="true" aria-labelledby="launchTitle" aria-describedby="launchNotes">
   <div class="launch-card">
@@ -53,6 +67,14 @@
   </div>
 </div></div>
 
+<nav id="directory" aria-label="Draft guides">
+  <a href="/2027-nhl-draft-rankings/">2027 NHL Draft rankings</a>
+  <a href="/2027-nhl-draft-goalies/">Goalies</a>
+  <a href="/prospects/">Player profiles</a>
+  <a href="/stock-watch/">Stock Watch</a>
+  <a href="/2027-nhl-mock-draft/">Mock draft</a>
+  <a href="/about/">About NetProspect</a>
+</nav>
 <div class="wrap">
 
   <section class="view active" id="view-home">
@@ -68,6 +90,7 @@
       <article class="home-gateway-card"><button class="home-card-action" data-go="forum"><span class="home-gateway-image"><img src="assets/home/scouts-room.jpg" alt="Bosse Meijer skating for Sweden"><i></i></span><span class="home-gateway-caption"><strong>Scouts Room</strong></span></button><a class="photo-credit" href="https://files.eliteprospects.com/layout/players/bosse_meijer2.jpg" target="_blank" rel="noopener">Image source: Elite Prospects ↗</a></article>
       <article class="home-gateway-card"><button class="home-card-action" data-go="draft2026"><span class="home-gateway-image"><img src="assets/home/featured-blick.jpg" alt="Hockey player skating for EHC Biel-Bienne"><i></i></span><span class="home-gateway-caption"><strong>2026 Draft</strong></span></button><a class="photo-credit" href="https://www.blick.ch/fr/sport/hockey/mondial/je-ne-compte-plus-les-matches-niklas-blessing-ponctue-sa-saison-exceptionnelle-avec-la-nati-id21872514.html" target="_blank" rel="noopener">Photo: Pius Koller / Blick ↗</a></article>
     </div>
+    <footer id="homeUpdates"></footer>
   </section>
 
   <section class="view" id="view-draft2026">
@@ -86,6 +109,8 @@
 
   <section class="view" id="view-players">
     <div class="leaderboard-intro"><div><span class="eyebrow">Prospect database</span><h1>Prospects <small id="pCount"></small></h1></div><div class="player-table-tools"><div class="seg season-view-toggle" id="prospectSeasonToggle"><button class="on" data-prospect-season="d1">D-1 year</button><button data-prospect-season="draft">Draft year</button></div><div class="seg player-type-toggle" id="playerTypeToggle"><button class="on" data-type="skater">Skaters</button><button data-type="goalie">Goalies</button></div></div></div>
+    <div class="scout-tools"><button id="watchFilter" aria-pressed="false">☆ Watchlist</button><button hidden id="filmFilter" aria-pressed="false">Film review</button><button id="comparePlayers">Compare players</button><span id="watchHint" role="status"></span></div>
+    <p class="draft-points-update" id="draftPointsUpdate" hidden>Draft-year points last updated <time></time></p>
     <div class="tablecard players-table"><table>
       <colgroup id="pCols"></colgroup>
       <thead id="pHead"></thead>
@@ -96,12 +121,20 @@
 
   <section class="view" id="view-stock">
     <div class="stock-head stock-watch-hero">
-      <div class="stock-head-copy"><span class="eyebrow">Player movement</span><h1>Stock Watch</h1><p>Track whose evaluations are moving, which profiles are heating up and where the board may need another look.</p><div class="stock-head-notes"><span>Risers and fallers</span><span>Previous vs. current grade</span><span>Tap any player for the full card</span></div></div>
+      <div class="stock-head-copy"><span class="eyebrow">Player movement</span><h1>Stock Watch</h1><p>Track whose evaluations are moving, which profiles are heating up and where the board may need another look.</p><div class="stock-head-notes"><span>Risers and fallers</span><span>Draft year vs. D-1</span><span>Tap any player for the full card</span></div></div>
       <div class="stock-head-art"><img src="assets/stock-watch/header.jpg" alt="Stock Watch prospect header art"></div>
     </div>
-    <p class="stock-launch-note">Players are being added and updated following the Hlinka Gretzky Cup.</p>
+    <p class="stock-launch-note">Overall rating change since 2025–26 (D-1). Select a league or position to browse the full watch group.</p>
+    <div class="stock-tools" aria-label="Stock Watch filters">
+      <label class="stock-search"><span>Search</span><input id="stockSearch" type="search" placeholder="Player, team, league or country"></label>
+      <label><span>Position</span><select id="stockPosition"><option value="all">All positions</option><option value="F">Forwards</option><option value="D">Defence</option><option value="G">Goalies</option></select></label>
+      <label><span>League</span><select id="stockLeague"><option value="all">All leagues</option></select></label>
+      <button class="btn compact" id="stockScopeToggle" type="button">Show all movers</button>
+      <span class="stock-summary" id="stockSummary"></span>
+    </div>
     <div class="stock-grid"><div class="stock-card rise"><div class="stock-title"><span>↗</span><div><h2>Trending up</h2><p>Biggest score increases</p></div></div><div id="risers" class="stock-scroll" tabindex="0" aria-label="Trending up players"></div></div>
       <div class="stock-card fall"><div class="stock-title"><span>↘</span><div><h2>Trending down</h2><p>Biggest score decreases</p></div></div><div id="fallers" class="stock-scroll" tabindex="0" aria-label="Trending down players"></div></div></div>
+    <details class="stock-browse" open><summary id="stockMatches"></summary><div id="stockPlayers"></div></details>
   </section>
 
   <section class="view" id="view-forum">
@@ -121,11 +154,11 @@
   </section>
 
   <section class="view" id="view-board">
-    <div class="leaderboard-intro"><div><span class="eyebrow">Sortable scouting table</span><h1>Leaderboard</h1></div><div class="leaderboard-tools"><p>Click any column heading to sort or filter.</p><div class="seg season-view-toggle" id="leaderSeasonToggle"><button class="on" data-prospect-season="d1">D-1 year</button><button data-prospect-season="draft">Draft year</button></div></div></div>
+    <div class="leaderboard-intro"><div><span class="eyebrow">Sortable scouting table</span><h1>Leaderboard</h1></div><div class="leaderboard-tools"><p>Board updated <time id="boardDate"></time> · Select a heading to sort or filter.</p><div class="seg season-view-toggle" id="leaderSeasonToggle"><button class="on" data-prospect-season="d1">D-1 year</button><button data-prospect-season="draft">Draft year</button></div></div></div>
     <div class="tablecard leader-table"><table>
       <colgroup><col class="l-rank"><col class="l-photo"><col class="l-player"><col class="l-pos"><col class="l-league"><col class="l-team"><col class="l-grade" span="6"><col class="l-overall"><col class="l-tier"></colgroup>
       <thead><tr>
-        <th class="c">Rank</th><th colspan="2"><button class="th-filter" data-lcol="player">Player <span>↕</span></button></th><th><button class="th-filter" data-lcol="pos">Position <span>↕</span></button></th><th><button class="th-filter" data-lcol="league">League <span>↕</span></button></th><th><button class="th-filter" data-lcol="team">Team <span>↕</span></button></th>
+        <th class="c" id="leaderRankHead">Rank</th><th colspan="2"><button class="th-filter" data-lcol="player">Player <span>↕</span></button></th><th><button class="th-filter" data-lcol="pos">Position <span>↕</span></button></th><th><button class="th-filter" data-lcol="league">League <span>↕</span></button></th><th><button class="th-filter" data-lcol="team">Team <span>↕</span></button></th>
         <th class="c"><button class="th-filter" data-lcol="skating">Skating <span>↕</span></button></th><th class="c"><button class="th-filter" data-lcol="shooting">Shooting <span>↕</span></button></th><th class="c"><button class="th-filter" data-lcol="iq">Hockey IQ <span>↕</span></button></th><th class="c"><button class="th-filter" data-lcol="ozone">Offensive Zone <span>↕</span></button></th><th class="c"><button class="th-filter" data-lcol="dzone">Defensive Zone <span>↕</span></button></th><th class="c"><button class="th-filter" data-lcol="phys">Physicality <span>↕</span></button></th>
         <th class="c"><button class="th-filter active" data-lcol="ovr">Overall <span>↓</span></button></th><th><button class="th-filter" data-lcol="tier">Tier <span>↕</span></button></th>
       </tr></thead>
@@ -134,48 +167,84 @@
     <div class="column-filter-menu" id="lColumnMenu" hidden></div>
   </section>
 
-  <section class="view sleeper-draft" id="view-draft">
-    <div class="draft-setup" id="draftSetup">
-      <div class="draft-hero">
-        <div class="draft-hero-copy"><span class="eyebrow">NetProspect Draft Room</span><h1>2027 Mock Draft</h1><p>Build the board pick by pick.</p></div>
-        <div class="hero-status"><div><span id="heroOnClock">On the clock · Pick 1</span><strong id="heroProgressCount">0 / 32</strong></div><div class="hero-track"><i id="heroProgressBar"></i></div></div>
-        <div class="draft-top">
-          <select id="dRounds" hidden><option selected>1</option></select>
-          <div class="draft-top-actions"><button class="btn" id="autoDraftBest">Draft best</button><button class="btn" id="autoFillRound">Sim remaining</button><button class="btn" id="undoDraftPick">Undo</button><button class="btn warn" id="clearDraft">Restart</button><button class="btn primary finish-btn" id="finishDraft">Results</button></div>
+  <section class="view gm" id="view-draft" aria-label="Mock draft">
+    <header class="gm-bar">
+      <h1>Draft Room <span>2027</span></h1>
+      <div class="gm-tools">
+        <button id="replayDraft">Replay intro</button>
+        <label class="gm-manage">GM <select id="gmTeam" aria-label="Team to manage"></select></label>
+        <button id="undoDraftPick">↶ Undo</button>
+        <button id="clearDraft" aria-haspopup="dialog">↻ Restart</button>
+        <button id="finishDraft">Results ↗</button>
+      </div>
+    </header>
+    <div class="gm-hero">
+      <div id="gmClock" aria-live="polite"></div>
+      <div class="gm-sim">
+        <div class="gm-meter"><span>Round 01</span><span id="gmCount"></span></div>
+        <div class="gm-track"><i id="gmProgress"></i></div>
+        <div class="gm-fast"><button id="autoDraftBest">Draft best</button><button id="autoFillRound"></button></div>
+      </div>
+    </div>
+    <div class="gm-window">
+      <button id="gmPrev" aria-label="Scroll to earlier picks">‹</button>
+      <div id="gmOrder" aria-label="Draft order"></div>
+      <button id="gmNext" aria-label="Scroll to later picks">›</button>
+    </div>
+    <div class="gm-work">
+      <section class="gm-list">
+        <div class="gm-tabs">
+          <button data-panel="prospects">Prospects</button>
+          <button data-panel="watch">Shortlist <span id="gmStars"></span></button>
+          <button data-panel="board">Draft board</button>
         </div>
-      </div>
-    </div>
-    <div class="draft-order-strip" id="draftOrderStrip">
-      <div><span class="live-dot"></span><span class="eyebrow">Live draft</span><strong id="draftOrderStatus">Round 1 · Pick 1 on the clock</strong></div>
-      <div class="draft-board-actions"><div class="draft-board-meta" id="draftBoardMeta"></div><button class="btn compact" id="togglePool">Hide player list</button><button class="btn compact review-draft" id="reviewDraft">Review results</button></div>
-    </div>
-    <div class="mobile-draft-switch" id="mobileDraftSwitch" aria-label="Mock draft workspace view">
-      <button class="on" data-draft-pane="pool"><span>1</span> Player pool</button>
-      <button data-draft-pane="board"><span>2</span> Pick board</button>
-    </div>
-    <div class="draft-layout" id="draftWorkspace">
-      <div class="draft-lower">
-        <section class="best" id="best"></section>
-      </div>
-      <main class="draft-board-wrap">
-        <div class="board-head">
-          <div><span class="eyebrow">All selections</span><h2>Draft board</h2></div>
-          <div class="active-pick-summary"><span>On the clock</span><strong id="activePickSummary">Pick 1</strong><button id="jumpNextPick">Next open pick</button></div>
+        <div id="gmFilters">
+          <input type="search" id="draftSearch" placeholder="Search players…" aria-label="Search prospects">
+          <div id="draftPos"></div>
+          <select id="draftSort" aria-label="Sort prospects"></select>
         </div>
-        <div class="board" id="dBoard"></div>
-      </main>
+        <div id="gmColumns"></div>
+        <div id="poolPlayers"></div>
+        <div id="dBoard" hidden></div>
+      </section>
+      <aside id="gmScout"></aside>
     </div>
-    <div class="draft-results" id="draftResults" hidden>
-      <div class="results-head">
-        <div><span class="eyebrow">2027 NHL mock draft</span><h1>Draft results</h1><p id="resultsSummary"></p></div>
-        <div class="results-actions"><button class="btn" id="backToDraft">← Back to draft room</button><button class="btn primary" id="postDraftMock">Post mock draft</button></div>
+    <dialog id="gmShow" aria-label="General manager at draft headquarters">
+      <div class="gm-stage">
+        <canvas id="draftNight" aria-hidden="true"></canvas>
+        <div class="draft-call" aria-live="polite"></div>
+        <button>Skip intro &nbsp; →</button>
       </div>
-      <div class="results-table" id="resultsBody"></div>
-    </div>
+    </dialog>
+    <div id="gmAnnouncement" role="status" aria-atomic="true"></div>
+    <dialog id="gmRestart" aria-labelledby="gmRestartTitle">
+      <form method="dialog">
+        <div class="gm-result-head"><h2 id="gmRestartTitle">Restart draft?</h2><button value="cancel" aria-label="Close">×</button></div>
+        <p>Clear this round’s picks and keep your shortlist.</p>
+        <label for="gmResetOrder">Draft order</label>
+        <select id="gmResetOrder">
+          <option value="projected">NHL projection · Dec 20, 2026</option>
+          <option value="keep">Keep current order</option>
+        </select>
+        <div class="gm-result-end"><button value="cancel" autofocus>Cancel</button><button value="restart">Restart draft</button></div>
+      </form>
+    </dialog>
+    <dialog id="gmCompare" aria-labelledby="gmCompareTitle">
+      <div class="gm-result-head"><h2 id="gmCompareTitle">Compare prospects</h2><button aria-label="Close comparison">×</button></div>
+      <div id="gmPair"></div>
+    </dialog>
+    <dialog id="draftResults" aria-label="Draft results">
+      <div class="gm-result-head"><div><small>2027 mock draft · Round 1</small><h2>Draft results</h2></div><button id="backToDraft" aria-label="Back to draft room">×</button></div>
+      <div class="results-tools"><div role="group" aria-label="Group draft results"><button data-group="round">Round</button><button data-group="order">Details</button><button data-group="team">By team</button></div><span id="resultsSummary"></span></div>
+      <div id="resultsBody" tabindex="0" aria-label="Selections"></div>
+      <div class="gm-result-end"><span>Via indicates the original owner</span><button id="postDraftMock">Post mock draft ↗</button></div>
+    </dialog>
+    <div id="gmLive" role="status"></div>
   </section>
 
 </div>
 
+<dialog id="playerCompare" aria-labelledby="compareTitle"><header><h2 id="compareTitle">Compare prospects</h2><button aria-label="Close comparison" class="x">×</button></header><div id="pairContent"></div></dialog>
 <div class="overlay" id="overlay"><div class="modal">
   <div class="modal-hd"><h2 id="mTitle">Edit Player</h2><button class="x" id="mClose">&times;</button></div>
   <div class="modal-bd2">
@@ -214,17 +283,27 @@
 <script src="biosOverrides.js?v=1"></script>
 <script src="points.js?v=8"></script>
 <script src="pointsOverrides.js?v=11"></script>
+<script src="draftYearStats.js?v=3"></script>
 <script src="importProfileOverrides.js?v=3"></script>
 <script src="draft2026.js?v=1"></script>
 <script src="draft2026Countries.js?v=1"></script>
 <script src="draft2026Headshots.js?v=5"></script>
 <script src="draft2026D1.js?v=1"></script>
 <script src="canonicalRankings.js?v=3"></script>
-<script src="localPlayerOverrides.js?v=6"></script>
+<script src="eligibility.js?v=1"></script>
+<script src="classAdditions.js?v=1"></script>
+<script src="localPlayerOverrides.js?v=8"></script>
+<script src="draftYearRatingsReview.js?v=2"></script>
+<script src="filmGrades.js?v=1"></script>
 <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-database-compat.js"></script>
 <script src="/firebase-config.js?v=2"></script>
-<script src="app.js?v=111"></script>
+<script src="draft-night.js?v=6"></script>
+<script src="draft-room.js?v=11"></script>
+<script src="prospects.js?v=6"></script>
+<script src="roster.js?v=3"></script>
+<script src="rating-sync.js?v=3"></script>
+<script src="app.js?v=122"></script>
 </body>
 </html>

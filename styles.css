@@ -1797,18 +1797,6 @@ td.at{text-align:center;color:var(--ink);width:40px}
 /* Clearer account control. */
 .auth-btn{gap:7px}.auth-btn .auth-user-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.auth-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Scout Room uses square content modules; the hero remains the rounded anchor. */
-#view-forum .scout-lane,
-#view-forum .scout-lane-action,
-#view-forum .scout-lane-feed,
-#view-forum .lane-post,
-#view-forum .lane-empty,
-#view-forum .mock-room-card,
-#view-forum .mock-room-preview i,
-#view-forum .mock-room-actions button,
-#view-forum .admin-review,
-#view-forum .admin-review-card,
-#view-forum .admin-review-head{border-radius:0!important}
 #view-forum .scout-lane:hover{transform:none}
 
 /* Denser desktop data and draft workspaces. */
@@ -1907,26 +1895,7 @@ body.launch-open{overflow:hidden}
 .draft26-breakdown .draft26-chips{padding:0 13px 13px;border-top:1px solid #E6EEF3;padding-top:11px}
 .draft26-breakdown .draft26-chips[hidden]{display:none}
 
-/* Match Scout Room and the 2026 archive to the site's rounded card system. */
-#view-forum .forum-hero-panel,
-#view-forum .forum-hero-actions .btn,
-#view-forum .scout-room-strip>div,
-#view-forum .scout-lane,
-#view-forum .scout-lane-action,
-#view-forum .scout-lane-feed,
-#view-forum .lane-post,
-#view-forum .lane-empty,
-#view-forum .mock-room-card,
-#view-forum .mock-room-preview i,
-#view-forum .mock-room-actions button,
-#view-forum .admin-review,
-#view-forum .admin-review-card,
-#view-forum .admin-review-head{border-radius:10px!important}
 #view-forum .scout-lane{overflow:hidden}
-#view-forum .scout-lane-action{border-radius:10px 10px 0 0!important}
-#view-forum .scout-lane-feed{border-radius:0 0 10px 10px!important}
-#view-forum .lane-icon{border-radius:8px}
-#view-forum .mock-compose-modal,#view-forum .mock-detail-modal{border-radius:12px}
 
 #view-draft2026 .draft26-head{border-radius:12px}
 #view-draft2026 .draft26-year,#view-draft2026 .draft26-summary>div{border-radius:8px}
@@ -2671,3 +2640,59 @@ body.launch-open{overflow:hidden}
   #view-draft .draft-layout.pool-expanded .pool-player{grid-template-columns:18px 36px minmax(0,1fr) 38px 64px;padding-inline:4px}
   #view-draft .pool-thumb{width:36px;height:36px}
 }
+
+/* Current-season ratings review */
+#view-stock .stock-tools{
+  display:grid;
+  grid-template-columns:minmax(220px,1.5fr) minmax(135px,.65fr) minmax(165px,.8fr) auto auto;
+  align-items:end;
+  gap:10px;
+  margin:0 0 14px;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#fff;
+  box-shadow:0 8px 22px rgba(13,48,74,.06);
+}
+#view-stock .stock-tools label{display:flex;min-width:0;flex-direction:column;gap:5px}
+#view-stock .stock-tools label>span{color:var(--muted);font-size:8px;font-weight:900;letter-spacing:.55px;text-transform:uppercase}
+#view-stock .stock-tools input,#view-stock .stock-tools select{width:100%;height:36px;border:1px solid #CBD8E0;border-radius:8px;background:#fff;color:var(--navy);font-size:11px}
+#view-stock .stock-tools input{padding:0 11px}
+#view-stock .stock-tools select{padding:0 28px 0 9px}
+#view-stock .stock-tools .btn{height:36px;white-space:nowrap}
+#view-stock .stock-summary{align-self:center;color:var(--muted);font-size:10px;font-weight:800;white-space:nowrap}
+#view-stock .stock-scores small{white-space:nowrap}
+
+.leader-table col.l-rank{width:5.4%}
+.leader-table col.l-player{width:11.1%}
+.leader-table col.l-team{width:13.1%}
+#leaderRankHead small{display:block;margin-top:2px;color:#6B8597;font-size:6px;font-weight:900;letter-spacing:.25px}
+.leader-rank-stack{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;line-height:1}
+.leader-rank-stack>b{font-size:10px}
+.leader-change{display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:33px;padding:2px 3px;border-radius:999px;font-size:7px;font-style:normal;font-weight:900}
+.leader-change span{font-size:9px;line-height:.7}
+.leader-change.up{background:#E7F6EC;color:#237B43}
+.leader-change.down{background:#FBEAE6;color:#B64D39}
+
+@media(max-width:900px){
+  #view-stock .stock-tools{grid-template-columns:minmax(200px,1fr) repeat(2,minmax(130px,.6fr));}
+  #view-stock .stock-tools .btn,#view-stock .stock-summary{align-self:center}
+}
+@media(max-width:600px){
+  #view-stock .stock-tools{grid-template-columns:1fr 1fr;padding:10px}
+  #view-stock .stock-search{grid-column:1/-1}
+  #view-stock .stock-tools .btn{width:100%}
+  #view-stock .stock-summary{text-align:right;white-space:normal}
+  .leader-table col.l-rank{width:7%}
+  .leader-change{min-width:28px;padding-inline:2px;font-size:6px}
+}
+
+/* Professional square-corner system */
+*{border-radius:0!important}
+
+.draft-points-update{
+  margin:0 0 8px;
+  color:var(--muted);
+  font-size:.875rem;
+}
+.draft-points-update time{color:var(--navy);font-weight:700}
